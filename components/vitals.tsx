@@ -1,150 +1,232 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
-import { Icon } from "@/components/icons";
+import { Icon, type IconName } from "@/components/icons";
 import { Card } from "@/components/ui/card";
 import { Sparkline } from "@/components/ui/sparkline";
+import { formatMinutes, latestReading, latestValue, mean } from "@/lib/format";
 import type { DailyMetric } from "@/lib/types";
-
-function formatMinutes(minutes: number | null): string {
-  if (!minutes) return "—";
-  const hours = Math.floor(minutes / 60);
-  const mins = Math.round(minutes % 60);
-  return `${hours}h ${String(mins).padStart(2, "0")}m`;
-}
-
-function average(values: Array<number | null>): number | null {
-  const clean = values.filter((value): value is number => typeof value === "number");
-  if (clean.length === 0) return null;
-  return clean.reduce((sum, value) => sum + value, 0) / clean.length;
-}
 
 function titleCase(value: string | null): string {
   if (!value) return "—";
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-export function Vitals({ daily }: { daily: DailyMetric[] }) {
-  const latest = daily.at(-1);
-  if (!latest) return null;
+function VitalCard({
+  href,
+  label,
+  icon,
+  value,
+  suffix,
+  note,
+  children,
+}: {
+  href: string;
+  label: string;
+  icon: IconName;
+  value: ReactNode;
+  suffix?: string;
+  note: string;
+  children?: ReactNode;
+}) {
+  return (
+    <Link href={href} className="block" aria-label={`Open ${label.toLowerCase()} details`}>
+      <Card className="flex min-w-0 flex-col gap-2 p-4 transition hover:border-rose/40">
+        <div className="flex items-center justify-between">
+          <span className="text-[10.5px] font-medium text-mauve">{label}</span>
+          <span className="grid size-7 place-items-center rounded-[9px] bg-surface-2 text-plum">
+            <Icon name={icon} className="size-4" />
+          </span>
+        </div>
+        <div className="text-[28px] font-semibold leading-none tracking-[-0.05em] tabular">
+          {value}{" "}
+          {suffix ? (
+            <span className="text-xs font-medium text-mauve">{suffix}</span>
+          ) : null}
+        </div>
+        <p className="min-h-[28px] text-[10.5px] leading-snug text-mauve">{note}</p>
+        <div className="mt-auto">{children}</div>
+      </Card>
+    </Link>
+  );
+}
 
-  const sleepValues = daily.map((row) => row.sleepTotalMin ?? 0);
-  const rhrValues = daily.map((row) => row.rhr ?? 0);
-  const recoveryValues = daily.map((row) => row.recovery ?? 0);
-  const sleepPercent =
-    latest.sleepTotalMin && latest.sleepNeedMin
-      ? Math.round((latest.sleepTotalMin / latest.sleepNeedMin) * 100)
-      : null;
-  const baselineRhr = average(daily.slice(0, -1).map((row) => row.rhr));
-  const rhrDiff =
-    latest.rhr !== null && baselineRhr !== null ? latest.rhr - baselineRhr : null;
-  const stressScore =
-    latest.stress === "low" ? 1 : latest.stress === "high" ? 5 : 3;
+export function Vitals({ daily }: { daily: DailyMetric[] }) {
+  const sleep = latestReading(daily, "sleepTotalMin");
+  const rhr = latestReading(daily, "rhr");
+  const hrv = latestReading(daily, "hrv");
+  const strain = latestReading(daily, "strain");
+  const stress = latestValue(daily, "stress");
+  const resilience = latestValue(daily, "resilience");
+
+  const cards: ReactNode[] = [];
+
+  if (sleep) {
+    const efficiency =
+      typeof sleep.row.sleepEfficiency === "number"
+        ? Math.round(sleep.row.sleepEfficiency)
+        : null;
+    cards.push(
+      <VitalCard
+        key="sleep"
+        href="/metrics/sleep"
+        label="Sleep"
+        icon="moon"
+        value={formatMinutes(sleep.value)}
+        note={
+          efficiency !== null
+            ? `${efficiency}% sleep efficiency`
+            : "Total time asleep"
+        }
+      >
+        <Sparkline values={daily.map((row) => row.sleepTotalMin)} className="mt-auto h-6" />
+      </VitalCard>,
+    );
+  }
+
+  if (rhr) {
+    const index = daily.indexOf(rhr.row);
+    const baseline = mean(daily.slice(0, index).map((row) => row.rhr));
+    const diff = baseline === null ? null : rhr.value - baseline;
+    const difference =
+      diff === null ? null : Math.round(Math.abs(diff));
+    cards.push(
+      <VitalCard
+        key="rhr"
+        href="/metrics/heart-rate"
+        label="Heart rate"
+        icon="heart"
+        value={Math.round(rhr.value)}
+        suffix="bpm"
+        note={
+          difference === null
+            ? "Resting heart rate"
+            : difference === 0
+              ? "Resting · in line with your normal"
+              : `Resting · ${difference} bpm ${diff! > 0 ? "above" : "below"} your normal`
+        }
+      >
+        <Sparkline
+          values={daily.map((row) => row.rhr)}
+          stroke="var(--color-lavender)"
+          className="mt-auto h-6"
+        />
+      </VitalCard>,
+    );
+  }
+
+  if (hrv) {
+    const average = mean(daily.map((row) => row.hrv));
+    cards.push(
+      <VitalCard
+        key="hrv"
+        href="/metrics/hrv"
+        label="HRV"
+        icon="wave"
+        value={Math.round(hrv.value)}
+        suffix="ms"
+        note={
+          average === null
+            ? "Heart rate variability"
+            : `14-day average ${Math.round(average)} ms`
+        }
+      >
+        <Sparkline
+          values={daily.map((row) => row.hrv)}
+          stroke="var(--color-lavender)"
+          className="mt-auto h-6"
+        />
+      </VitalCard>,
+    );
+  }
+
+  if (strain) {
+    const average = mean(daily.map((row) => row.strain));
+    cards.push(
+      <VitalCard
+        key="strain"
+        href="/metrics/strain"
+        label="Strain"
+        icon="bolt"
+        value={strain.value.toFixed(1)}
+        suffix="/21"
+        note={
+          average === null
+            ? "Daily cardiovascular load"
+            : `14-day average ${average.toFixed(1)}`
+        }
+      >
+        <Sparkline
+          values={daily.map((row) => row.strain)}
+          stroke="var(--color-rose)"
+          fill="var(--color-rose-soft)"
+          className="mt-auto h-6"
+        />
+      </VitalCard>,
+    );
+  }
+
+  if (stress) {
+    const level = stress.value;
+    const width = level === "high" ? 5 : level === "low" ? 1 : 3;
+    cards.push(
+      <VitalCard
+        key="stress"
+        href="/metrics/stress"
+        label="Stress"
+        icon="wave"
+        value={titleCase(level)}
+        note="Reported daily stress level"
+      >
+        <div className="mt-auto flex gap-1" aria-hidden="true">
+          {Array.from({ length: 5 }, (_, index) => (
+            <span
+              key={index}
+              className={
+                index < width
+                  ? "h-1.5 flex-1 rounded-full bg-rose"
+                  : "h-1.5 flex-1 rounded-full bg-surface-3"
+              }
+            />
+          ))}
+        </div>
+      </VitalCard>,
+    );
+  }
+
+  if (resilience) {
+    const level = resilience.value;
+    const width = level === "high" ? 3 : level === "low" ? 1 : 2;
+    cards.push(
+      <VitalCard
+        key="resilience"
+        href="/metrics/resilience"
+        label="Resilience"
+        icon="up"
+        value={titleCase(level)}
+        note="Seven-day stress response signal"
+      >
+        <div className="mt-auto flex gap-1" aria-hidden="true">
+          {Array.from({ length: 3 }, (_, index) => (
+            <span
+              key={index}
+              className={
+                index < width
+                  ? "h-1.5 flex-1 rounded-full bg-sage"
+                  : "h-1.5 flex-1 rounded-full bg-surface-3"
+              }
+            />
+          ))}
+        </div>
+      </VitalCard>,
+    );
+  }
+
+  if (cards.length === 0) return null;
 
   return (
     <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
-      <Link href="/metrics/sleep" className="block" aria-label="Open sleep details">
-        <Card className="flex min-w-0 flex-col gap-2 p-4 transition hover:border-rose/40">
-          <div className="flex items-center justify-between">
-            <span className="text-[10.5px] font-medium text-mauve">Sleep</span>
-            <span className="grid size-7 place-items-center rounded-[9px] bg-surface-2 text-plum">
-              <Icon name="moon" className="size-4" />
-            </span>
-          </div>
-          <div className="text-[28px] font-semibold leading-none tracking-[-0.05em] tabular">
-            {formatMinutes(latest.sleepTotalMin)}
-          </div>
-          <p className="min-h-[28px] text-[10.5px] leading-snug text-mauve">
-            {sleepPercent !== null ? `Good · ${sleepPercent}% of your need` : "No sleep data"}
-          </p>
-          <Sparkline values={sleepValues} className="mt-auto h-6" />
-        </Card>
-      </Link>
-
-      <Link href="/metrics/heart-rate" className="block" aria-label="Open heart rate details">
-        <Card className="flex min-w-0 flex-col gap-2 p-4 transition hover:border-rose/40">
-          <div className="flex items-center justify-between">
-            <span className="text-[10.5px] font-medium text-mauve">Heart rate</span>
-            <span className="grid size-7 place-items-center rounded-[9px] bg-surface-2 text-plum">
-              <Icon name="heart" className="size-4" />
-            </span>
-          </div>
-          <div className="text-[28px] font-semibold leading-none tracking-[-0.05em] tabular">
-            {latest.rhr ?? "—"} <span className="text-xs font-medium text-mauve">bpm</span>
-          </div>
-          <p className="min-h-[28px] text-[10.5px] leading-snug text-mauve">
-            {rhrDiff !== null
-              ? rhrDiff === 0
-                ? "Resting · in line with your normal"
-                : `Resting · ${Math.abs(rhrDiff).toFixed(0)} bpm ${rhrDiff > 0 ? "above" : "below"} your normal`
-              : "Resting heart rate"}
-          </p>
-          <Sparkline
-            values={rhrValues}
-            stroke="var(--color-lavender)"
-            className="mt-auto h-6"
-          />
-        </Card>
-      </Link>
-
-      <Link href="/metrics/stress" className="block" aria-label="Open stress details">
-        <Card className="flex min-w-0 flex-col gap-2 p-4 transition hover:border-rose/40">
-          <div className="flex items-center justify-between">
-            <span className="text-[10.5px] font-medium text-mauve">Stress</span>
-            <span className="grid size-7 place-items-center rounded-[9px] bg-surface-2 text-plum">
-              <Icon name="wave" className="size-4" />
-            </span>
-          </div>
-          <div className="text-[24px] font-semibold leading-none tracking-[-0.04em]">
-            {titleCase(latest.stress)}
-          </div>
-          <p className="min-h-[28px] text-[10.5px] leading-snug text-mauve">
-            {latest.stress === "high"
-              ? "A high day. Keep the load light."
-              : latest.stress === "low"
-                ? "A calm day. Nothing spiking."
-                : "A normal day. No big spikes."}
-          </p>
-          <div className="mt-auto flex gap-1">
-            {Array.from({ length: 5 }, (_, index) => (
-              <span
-                key={index}
-                className={
-                  index < stressScore
-                    ? "h-1.5 flex-1 rounded-full bg-rose"
-                    : "h-1.5 flex-1 rounded-full bg-surface-3"
-                }
-              />
-            ))}
-          </div>
-        </Card>
-      </Link>
-
-      <Link href="/metrics/resilience" className="block" aria-label="Open resilience details">
-        <Card className="flex min-w-0 flex-col gap-2 p-4 transition hover:border-rose/40">
-          <div className="flex items-center justify-between">
-            <span className="text-[10.5px] font-medium text-mauve">Resilience</span>
-            <span className="grid size-7 place-items-center rounded-[9px] bg-surface-2 text-plum">
-              <Icon name="up" className="size-4" />
-            </span>
-          </div>
-          <div className="text-[24px] font-semibold leading-none tracking-[-0.04em]">
-            {titleCase(latest.resilience)}
-          </div>
-          <p className="min-h-[28px] text-[10.5px] leading-snug text-mauve">
-            {latest.resilience === "high"
-              ? "Trending up over 7 days"
-              : latest.resilience === "low"
-                ? "Trending down over 7 days"
-                : "Holding steady"}
-          </p>
-          <Sparkline
-            values={recoveryValues}
-            stroke="var(--color-sage)"
-            fill="var(--color-sage-soft)"
-            className="mt-auto h-6"
-          />
-        </Card>
-      </Link>
+      {cards.slice(0, 4)}
     </div>
   );
 }

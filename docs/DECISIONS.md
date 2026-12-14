@@ -2,11 +2,11 @@
 
 Status: pending.
 
-1. Name — Boop (working), Vitalink, Pulseport, Healthport, Signal.
+1. Name — OpenBody (working), Vitalink, Pulseport, Healthport, Signal.
 2. AffectUI — buy Pro ($249 one-time) or use 75 free + shadcn/Recharts.
 3. Backend/auth — Convex + Clerk (recommended) or Convex Auth.
 4. Audience — personal/beta (recommended) or public.
 5. Billing — plan page only (recommended) or Stripe.
 6. MCP auth — bearer token first (recommended), OAuth later.
-7. Data source — macOS Boop Helper only (recommended) or also CSV upload.
+7. Data source — macOS OpenBody Helper only (recommended) or also CSV upload.
 8. Accent — electric blue or coral.

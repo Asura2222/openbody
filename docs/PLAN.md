@@ -1,9 +1,9 @@
-# Boop — wearable → MCP health router (working plan)
+# OpenBody — wearable → MCP health router (working plan)
 
-Status: plan only, nothing scaffolded yet. Working name **Boop**.
+Status: plan only, nothing scaffolded yet. Working name **OpenBody**.
 Date: 2026-12-13.
 
-> **Architecture update (2026-12-13):** the product is all-in-one. The **Boop Helper** is the
+> **Architecture update (2026-12-13):** the product is all-in-one. The **OpenBody Helper** is the
 > collector (BLE + local SQLite); users never install another app. The reference-collector sections
 > below are historical research, not the product path. The helper may reuse open-source BLE
 > protocol packages under their licenses; required notices live in `NOTICE`.
@@ -51,7 +51,7 @@ Whoop strap ──BLE──▶ Noop (macOS) ──▶ local SQLite
                                    │                 └── local MCP (stdio) → Claude Desktop / Code / Cursor
                                    │  HTTPS POST /api/ingest
                                    ▼
-                        Boop web app (Next.js) + Convex
+                        OpenBody web app (Next.js) + Convex
                          ├─ dashboard: Today / Trends / Sleep / Workouts
                          ├─ data: devices, coverage, freshness, export, delete
                          └─ /api/mcp (Streamable HTTP, bearer)
@@ -79,7 +79,7 @@ The goal is to live in ChatGPT and run scheduled tasks there. That changes the a
 **Recommendation: both, one codebase.**
 
 - The Mac helper is the collector and sync engine. It always syncs daily summaries to the cloud.
-- The cloud boop hosts the public MCP endpoint. ChatGPT Scheduled Tasks and Claude web use it.
+- The cloud openbody hosts the public MCP endpoint. ChatGPT Scheduled Tasks and Claude web use it.
   ChatGPT Scheduled Tasks can use custom MCP connectors on paid plans, so the cloud endpoint is
   what makes a daily "how did I sleep?" task work even when the Mac is asleep.
 - The same helper can also expose a **local MCP** (stdio) for Claude Desktop/Code when the user
@@ -106,7 +106,7 @@ is a setup/debug surface, not a place the user has to live.
 1. **Land** on the marketing page: "Your Whoop data, finally yours. Connect once, ask any AI."
 2. **Create account** (email magic link or OAuth).
 3. **Connect device:** the page detects macOS and gives one command:
-   `npx @boop/whoop-sync login && npx @boop/whoop-sync watch`
+   `npx @openbody/whoop-sync login && npx @openbody/whoop-sync watch`
    The helper finds Noop, reads the last 14/30/90 days, pushes them, and keeps syncing every 15 min.
 4. **Watch the dashboard fill in:** Today, sleep, recovery, strain, HRV, RHR.
 5. **Connect AI:** copy the MCP URL + token into ChatGPT (Developer Mode → Token), Claude
@@ -148,7 +148,7 @@ A small Node 22 + TypeScript CLI, run with `npx` from the repo (no npm publish n
 
 | Command | What it does |
 | --- | --- |
-| `login` | Opens a browser device-code page; stores a device token in `~/.config/boop/config.json` (0600) |
+| `login` | Opens a browser device-code page; stores a device token in `~/.config/openbody/config.json` (0600) |
 | `doctor` | Finds Noop CLI/DB, prints version, last sample, DB path; redacts values |
 | `once` | Reads snapshot/sleep/workouts via `noop-local-access`, POSTs to `/api/ingest`, prints a summary |
 | `watch` | Runs `once` every 15 min; backs off on errors; logs to a file |
@@ -194,7 +194,7 @@ Tools (all read-only, bounded):
 | `get_workout_summary` | `days` 1–4000 | workouts + effort/calorie/duration aggregates |
 | `get_data_freshness` | — | last sync, coverage, latest sample, stale flag |
 
-Resources: `boop://health/snapshot`, `boop://metrics/catalog`, `boop://data/freshness`.
+Resources: `openbody://health/snapshot`, `openbody://metrics/catalog`, `openbody://data/freshness`.
 Prompts: `weekly_health_review`, `explain_recovery`, `plan_training_day`.
 
 Every response includes `source: "noop"`, units, timezone, and `freshness`. Never invent values;
@@ -337,7 +337,7 @@ parallel, then E, then F. Use the AffectUI MCP/llms.txt for component installs.
 
 ## 16. Decisions needed before code
 
-1. **Name/brand** — shortlist: Boop, Vitalink, Pulseport, Healthport, Signal. Pick one + domain.
+1. **Name/brand** — shortlist: OpenBody, Vitalink, Pulseport, Healthport, Signal. Pick one + domain.
 2. **AffectUI** — buy Pro ($249 one-time) or use the 75 free items + shadcn/Recharts?
 3. **Backend/auth** — Convex + Clerk (recommended) or Convex Auth?
 4. **Audience** — personal/beta (recommended) or public launch?
@@ -361,7 +361,7 @@ is not the first build. TalentOS constraints:
 - Health data would need either a native personal data source (helper ingest + native read actions)
   or a desktop local bridge. Both are bigger than a card.
 
-Rule: build Boop first, use it daily, then add the TalentOS card only if it earns its place.
+Rule: build OpenBody first, use it daily, then add the TalentOS card only if it earns its place.
 Personal scope, read-only, no workspace sharing, no Whoop naming, no bundled Noop code.
 
 ## 17. Out of scope for v1

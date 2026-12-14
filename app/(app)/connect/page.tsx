@@ -1,4 +1,5 @@
 import { ConnectTabs } from "@/components/connect-tabs";
+import { FeedGrid } from "@/components/feed-grid";
 import { Icon } from "@/components/icons";
 import { SectionHeading } from "@/components/section-heading";
 import { TestConnection } from "@/components/test-connection";
@@ -10,15 +11,15 @@ export const dynamic = "force-dynamic";
 
 export default function ConnectPage() {
   const endpoint =
-    process.env.BOOP_MCP_URL ?? "http://localhost:3000/api/mcp";
-  const token = process.env.BOOP_DEV_TOKEN ?? "boop_sk_dev";
+    process.env.OPENBODY_MCP_URL ?? "http://localhost:3000/api/mcp";
+  const token = process.env.OPENBODY_DEV_TOKEN ?? "";
 
   return (
     <div className="px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
       <SectionHeading
         eyebrow="Connect AI"
         title="One endpoint. One token. Read-only."
-        description="Add Boop to ChatGPT, Claude, Cursor, or Claude Code. Boop can read your daily summaries; it cannot write to your strap, your helper, or your Mac."
+        description="Add OpenBody to ChatGPT, Claude, Cursor, or Claude Code. OpenBody can read your daily summaries; it cannot write to your strap, your helper, or your Mac."
       />
 
       <div className="grid gap-3 lg:grid-cols-2">
@@ -70,6 +71,25 @@ export default function ConnectPage() {
           <ConnectTabs endpoint={endpoint} token={token} />
         </Card>
       </div>
+
+      <section id="prompts" className="mt-7 scroll-mt-6 border-t border-line pt-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div className="font-mono text-[9.5px] uppercase tracking-[0.13em] text-mauve">
+              Prompt library
+            </div>
+            <h2 className="mt-1 font-display text-[clamp(24px,3vw,32px)] leading-none tracking-[-0.03em]">
+              Prompts that actually use your data.
+            </h2>
+            <p className="mt-2 max-w-[58ch] text-[12px] leading-relaxed text-mauve">
+              Copy one into ChatGPT or Claude, or make it a routine that runs on
+              its own. No prompt is tied to a specific client.
+            </p>
+          </div>
+          <Badge tone="lavender">Included</Badge>
+        </div>
+        <FeedGrid />
+      </section>
     </div>
   );
 }

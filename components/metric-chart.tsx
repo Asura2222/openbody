@@ -73,20 +73,20 @@ export function MetricChart({
     return { ...point, x, y };
   });
 
-  const line = coords
-    .map(
-      (point, index) =>
-        `${index === 0 ? "M" : "L"}${point.x.toFixed(1)} ${point.y.toFixed(1)}`,
-    )
-    .join(" ");
-
-  const first = coords[0];
-  const last = coords[coords.length - 1];
-  const baseline = HEIGHT - PAD_BOTTOM;
-  const area =
-    coords.length > 1
-      ? `${line} L${last.x.toFixed(1)} ${baseline.toFixed(1)} L${first.x.toFixed(1)} ${baseline.toFixed(1)} Z`
-      : null;
+  // One path per unbroken run of days. A line across a gap would imply data
+  // that the strap never recorded.
+  const segments: Array<typeof coords> = [];
+  let current: typeof coords = [];
+  for (let index = 0; index < coords.length; index += 1) {
+    const point = coords[index];
+    const previous = coords[index - 1];
+    if (previous && point.index !== previous.index + 1) {
+      if (current.length > 0) segments.push(current);
+      current = [];
+    }
+    current.push(point);
+  }
+  if (current.length > 0) segments.push(current);
 
   const ariaLabel = `Line chart. ${points
     .map(
@@ -97,16 +97,8 @@ export function MetricChart({
     )
     .join(". ")}`;
 
-  const firstPoint = points[0];
-  const lastPoint = points[points.length - 1];
-  const firstLabel =
-    firstPoint && firstPoint.value !== null
-      ? `${firstPoint.label} · ${formatValue(firstPoint.value)}`
-      : firstPoint?.label;
-  const lastLabel =
-    lastPoint && lastPoint.value !== null
-      ? `${lastPoint.label} · ${formatValue(lastPoint.value)}`
-      : lastPoint?.label;
+  const firstReading = numeric[0];
+  const lastReading = numeric[numeric.length - 1];
 
   return (
     <div className={cn("w-full", className)}>
@@ -133,22 +125,38 @@ export function MetricChart({
           );
         })}
 
-        {area ? <path d={area} fill={fill} fillOpacity={0.14} /> : null}
+        {segments.map((segment, index) => {
+          if (segment.length < 2) return null;
+          const line = segment
+            .map(
+              (point, pointIndex) =>
+                `${pointIndex === 0 ? "M" : "L"}${point.x.toFixed(1)} ${point.y.toFixed(1)}`,
+            )
+            .join(" ");
+          const first = segment[0];
+          const last = segment[segment.length - 1];
+          const baseline = HEIGHT - PAD_BOTTOM;
+          const area = `${line} L${last.x.toFixed(1)} ${baseline.toFixed(1)} L${first.x.toFixed(1)} ${baseline.toFixed(1)} Z`;
+          return (
+            <g key={index}>
+              <path d={area} fill={fill} fillOpacity={0.14} />
+              <path
+                d={line}
+                fill="none"
+                stroke={stroke}
+                strokeWidth={2.2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                vectorEffect="non-scaling-stroke"
+              />
+            </g>
+          );
+        })}
 
-        <path
-          d={line}
-          fill="none"
-          stroke={stroke}
-          strokeWidth={2.2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          vectorEffect="non-scaling-stroke"
-        />
-
-        {coords.map((point, index) => {
+        {coords.map((point) => {
           const show =
-            index === 0 ||
-            index === coords.length - 1 ||
+            point.index === firstReading.index ||
+            point.index === lastReading.index ||
             point.index % 3 === 0;
           if (!show) return null;
           return (
@@ -169,8 +177,12 @@ export function MetricChart({
       </svg>
 
       <div className="mt-2 flex items-center justify-between gap-3 text-[10px] text-mauve">
-        <span className="truncate">{firstLabel}</span>
-        <span className="truncate text-right">{lastLabel}</span>
+        <span className="truncate">
+          {firstReading.label} · {formatValue(firstReading.value)}
+        </span>
+        <span className="truncate text-right">
+          {lastReading.label} · {formatValue(lastReading.value)}
+        </span>
       </div>
     </div>
   );

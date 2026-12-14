@@ -1,7 +1,7 @@
-# Boop Helper
+# OpenBody Helper
 
-The Mac collector for Boop. The helper pairs with your strap, collects on your Mac, and sends daily
-summaries to the Boop app so your AI can read them through the private MCP link. Only summaries are
+The Mac collector for OpenBody. The helper pairs with your strap, collects on your Mac, and sends daily
+summaries to the OpenBody app so your AI can read them through the private MCP link. Only summaries are
 uploaded.
 
 This first slice ships a mock collector. The CLI, config, and ingest contract are real, so the BLE
@@ -12,15 +12,15 @@ collector can replace the mock without changing how you run the helper.
 - macOS
 - Node.js 22 or newer
 - pnpm
-- A checkout of the Boop repo
-- The Boop web app running, unless `BOOP_API_URL` points somewhere else
+- A checkout of the OpenBody repo
+- The OpenBody web app running, unless `OPENBODY_API_URL` points somewhere else
 
 Run every command from the repo root.
 
 ## Quick start
 
 ```bash
-pnpm helper install   # create ~/.config/boop/config.json (mode 0600)
+pnpm helper install   # create ~/.config/openbody/config.json (mode 0600)
 pnpm helper pair      # pair your strap
 pnpm helper sync      # send the first 14-day snapshot
 pnpm helper status    # show config, pairing, and last sync
@@ -33,21 +33,21 @@ pnpm helper start     # sync every 15 minutes; Ctrl+C to stop
 
 | Command | What it does |
 | --- | --- |
-| `install` | Creates `~/.config/boop/config.json` with safe defaults and mode `0600`. If the file already exists, its values are kept and the file is rewritten with secure permissions. |
-| `pair` | Runs mock discovery for this slice, stores `pairedAt` and the device name, and prints `Paired with Boop Strap`. |
-| `sync` | Reads the config, collects a snapshot, POSTs it to the Boop app, and prints `{"inserted":{"daily":…,"sleep":…,"workouts":…}}`. Exits non-zero on network or HTTP errors. |
+| `install` | Creates `~/.config/openbody/config.json` with safe defaults and mode `0600`. If the file already exists, its values are kept and the file is rewritten with secure permissions. |
+| `pair` | Runs mock discovery for this slice, stores `pairedAt` and the device name, and prints `Paired with OpenBody Strap`. |
+| `sync` | Reads the config, collects a snapshot, POSTs it to the OpenBody app, and prints `{"inserted":{"daily":…,"sleep":…,"workouts":…}}`. Exits non-zero on network or HTTP errors. |
 | `status` | Prints the config path, device, API URL, redacted token, pairing state, and last sync. It never calls the API and never prints the full token. |
 | `start` | Syncs once immediately, then every 15 minutes. Prints one line per run and keeps going after a failed run. Press Ctrl+C to stop. |
 
 ## Configuration
 
-Config lives at `~/.config/boop/config.json`, is written atomically, and is always mode `0600`.
+Config lives at `~/.config/openbody/config.json`, is written atomically, and is always mode `0600`.
 
 ```json
 {
   "apiUrl": "http://localhost:3000",
-  "token": "boop_dev_sync",
-  "deviceName": "Boop Strap",
+  "token": "<your sync token>",
+  "deviceName": "OpenBody Strap",
   "pairedAt": null
 }
 ```
@@ -59,8 +59,8 @@ After a successful sync, the helper also stores `lastSync` with the timestamp an
 
 | Variable | Default | Used for |
 | --- | --- | --- |
-| `BOOP_API_URL` | `http://localhost:3000` | Base URL of the Boop web app. |
-| `BOOP_SYNC_TOKEN` | `boop_dev_sync` | Bearer token for `POST /api/ingest`. |
+| `OPENBODY_API_URL` | `http://localhost:3000` | Base URL of the OpenBody web app. |
+| `OPENBODY_SYNC_TOKEN` | none — required | Bearer token for `POST /api/ingest`. |
 
 Environment variables are read when the config is first created. To change them later, edit the
 config file, or delete it and run `install` again. `status` only ever shows a redacted token.
@@ -68,7 +68,7 @@ config file, or delete it and run `install` again. `status` only ever shows a re
 `pair`, `sync`, and `start` exit with a readable error if the config is missing:
 
 ```text
-No config found at /Users/you/.config/boop/config.json.
+No config found at /Users/you/.config/openbody/config.json.
 Run "pnpm helper install" first.
 ```
 
@@ -95,7 +95,7 @@ Content-Type: application/json
 ```
 
 Requests time out after 15 seconds. A non-2xx response is a failed sync and exits non-zero. A `401`
-means the token in the config does not match the app's `BOOP_SYNC_TOKEN`.
+means the token in the config does not match the app's `OPENBODY_SYNC_TOKEN`.
 
 ## Collector interface
 
@@ -114,7 +114,7 @@ export interface Collector {
 
 `MockCollector` implements this interface for the first slice. The BLE collector will implement the
 same interface; `helper/index.ts` creates the collector once, and the commands stay unchanged. No
-other collector app is needed — the helper is Boop.
+other collector app is needed — the helper is OpenBody.
 
 ## Development
 
@@ -129,11 +129,11 @@ types from `lib/types.ts`, and only with `import type`.
 ## Troubleshooting
 
 - **`Could not reach http://localhost:3000/api/ingest`** — start the app with `pnpm dev`, or set
-  `BOOP_API_URL` to the right base URL.
-- **`HTTP 401`** — the token in `~/.config/boop/config.json` does not match the app. Update the
-  config or reinstall with `BOOP_SYNC_TOKEN` set.
+  `OPENBODY_API_URL` to the right base URL.
+- **`HTTP 401`** — the token in `~/.config/openbody/config.json` does not match the app. Update the
+  config or reinstall with `OPENBODY_SYNC_TOKEN` set.
 - **`Config at … is not valid JSON`** — fix the file, or delete it and run `pnpm helper install`.
-- **Check permissions** — `ls -l ~/.config/boop/config.json` should show `-rw-------`.
-- **Start over** — `rm ~/.config/boop/config.json && pnpm helper install`.
+- **Check permissions** — `ls -l ~/.config/openbody/config.json` should show `-rw-------`.
+- **Start over** — `rm ~/.config/openbody/config.json && pnpm helper install`.
 
 `sync` and `start` never print the token or the payload values.

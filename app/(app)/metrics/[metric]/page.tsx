@@ -8,6 +8,7 @@ import { MetricChart } from "@/components/metric-chart";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
+import { latestReading, latestValue, recentDays } from "@/lib/format";
 import { readSnapshot } from "@/lib/store";
 import type { DailyMetric, SleepSession } from "@/lib/types";
 
@@ -170,7 +171,7 @@ const METRICS: Record<string, MetricDef | undefined> = {
     label: "Skin temperature",
     eyebrow: "Sleep",
     description:
-      "Skin temperature during sleep, shown in degrees Celsius.",
+      "Skin temperature during sleep, shown relative to your usual baseline in degrees Celsius. A small shift is normal; a sustained change is worth noticing.",
     key: "skinTemp",
     unit: "celsius",
     icon: "spark",
@@ -205,10 +206,10 @@ const METRICS: Record<string, MetricDef | undefined> = {
   },
   calories: {
     kind: "numeric",
-    label: "Active calories",
+    label: "Energy estimate",
     eyebrow: "Activity",
     description:
-      "Active calories burned through movement and exercise, separate from your total daily burn.",
+      "A whole-day energy estimate from your strap. It is an estimate, not a food log or a precise calorie count.",
     key: "activeKcal",
     unit: "kcal",
     icon: "bolt",
@@ -256,7 +257,7 @@ function formatStat(value: number | null, unit: NumericUnit): string {
     case "percent":
       return `${Math.round(value)}%`;
     case "celsius":
-      return `${value.toFixed(1)} °C`;
+      return `${value >= 0 ? "+" : ""}${value.toFixed(1)} °C`;
     case "strain":
       return value.toFixed(1);
     case "steps":
@@ -287,7 +288,10 @@ function bigNumeric(
     case "percent":
       return { main: `${Math.round(value)}`, suffix: "%" };
     case "celsius":
-      return { main: value.toFixed(1), suffix: "°C" };
+      return {
+        main: `${value >= 0 ? "+" : ""}${value.toFixed(1)}`,
+        suffix: "°C",
+      };
     case "strain":
       return { main: value.toFixed(1), suffix: "/21" };
     case "steps":
@@ -453,7 +457,7 @@ function SleepCard({ session }: { session: SleepSession | undefined }) {
     return (
       <Card className="mt-2.5 p-5">
         <div className="font-mono text-[9.5px] uppercase tracking-[0.13em] text-mauve">
-          Last night
+          Latest sleep
         </div>
         <p className="mt-2 text-[12.5px] text-mauve">No data yet.</p>
       </Card>
@@ -471,13 +475,19 @@ function SleepCard({ session }: { session: SleepSession | undefined }) {
     { label: "Awake", minutes: session.awakeMin, swatch: "bg-surface-3" },
   ];
   const stageTotal = stages.reduce((sum, stage) => sum + stage.minutes, 0);
+  const start = new Date(session.start).getTime();
+  const end = new Date(session.end).getTime();
+  const inBedMin =
+    Number.isFinite(start) && Number.isFinite(end) && end > start
+      ? Math.round((end - start) / 60_000)
+      : null;
 
   return (
     <Card className="mt-2.5 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="font-mono text-[9.5px] uppercase tracking-[0.13em] text-mauve">
-            Last night
+            Latest sleep · night of {dayLabel(session.night)}
           </div>
           <div className="mt-1 text-[13px] font-semibold tracking-[-0.01em]">
             Sleep stages
@@ -487,9 +497,7 @@ function SleepCard({ session }: { session: SleepSession | undefined }) {
           <div className="font-display text-[28px] leading-none tracking-[-0.04em] tabular">
             {formatMinutes(session.totalMin)}
           </div>
-          <div className="mt-1 text-[10px] text-mauve">
-            {Math.round(session.efficiency)}% efficiency
-          </div>
+          <div className="mt-1 text-[10px] text-mauve">asleep</div>
         </div>
       </div>
 
@@ -527,7 +535,9 @@ function SleepCard({ session }: { session: SleepSession | undefined }) {
 
       <p className="mt-3 text-[10px] text-mauve">
         Night of {dayLabel(session.night)} · {formatMinutes(session.totalMin)}{" "}
-        total · {Math.round(session.efficiency)}% efficiency
+        asleep
+        {inBedMin !== null ? ` · ${formatMinutes(inBedMin)} in bed` : ""} ·{" "}
+        {Math.round(session.efficiency)}% efficiency
       </p>
     </Card>
   );
@@ -539,7 +549,8 @@ function HrvCard({ rows }: { rows: DailyMetric[] }) {
     values.length > 0
       ? values.reduce((sum, value) => sum + value, 0) / values.length
       : null;
-  const latest = rows.at(-1)?.hrv ?? null;
+  const current = latestReading(rows, "hrv");
+  const latest = current?.value ?? null;
 
   return (
     <Card className="mt-2.5 p-5">
@@ -585,8 +596,7 @@ function NumericSections({
   rows: DailyMetric[];
   lastSleep: SleepSession | undefined;
 }) {
-  const latest = rows.at(-1) ?? null;
-  const current = latest ? latest[def.key] : null;
+  const current = latestReading(rows, def.key);
   const readings = rows.map((row) => row[def.key]).filter(isNumber);
 
   const average =
@@ -603,8 +613,8 @@ function NumericSections({
   const stats = [
     {
       label: "Current",
-      value: formatStat(current, def.unit),
-      hint: current === null ? "No data yet" : dayLabel(latest?.day ?? ""),
+      value: formatStat(current?.value ?? null, def.unit),
+      hint: current ? dayLabel(current.row.day) : "No data yet",
       muted: current === null,
     },
     {
@@ -651,7 +661,7 @@ function NumericSections({
             </div>
           </div>
           <Badge tone={def.tone}>
-            {rows.length} {rows.length === 1 ? "day" : "days"}
+            {readings.length} {readings.length === 1 ? "reading" : "readings"}
           </Badge>
         </div>
 
@@ -710,19 +720,16 @@ function LevelSections({
         : `${leaders.map((level) => LEVEL_LABEL[level]).join(" / ")} tied`;
   const lowest = present[0] ?? null;
   const highest = present.at(-1) ?? null;
-  const latest = rows.at(-1) ?? null;
-  const current = latest ? latest[def.key] : null;
+  const currentReading = latestValue(rows, def.key);
+  const current = currentReading?.value ?? null;
 
   const stats = [
     {
       label: "Current",
       value: current ? LEVEL_LABEL[current] : "—",
-      hint:
-        current === null
-          ? "No data yet"
-          : latest
-            ? dayLabel(latest.day)
-            : "No data yet",
+      hint: currentReading
+        ? dayLabel(currentReading.row.day)
+        : "No data yet",
       muted: current === null,
     },
     {
@@ -849,9 +856,12 @@ export default async function MetricDetailPage({
   if (!def) notFound();
 
   const snapshot = await readSnapshot();
-  const rows = snapshot.daily.slice(-14);
-  const latest = rows.at(-1) ?? null;
-  const rawCurrent = latest ? latest[def.key] : null;
+  const rows = recentDays(snapshot.daily, 14);
+  const currentReading =
+    def.kind === "numeric"
+      ? latestReading(rows, def.key)
+      : latestValue(rows, def.key);
+  const rawCurrent = currentReading?.value ?? null;
   const currentBig =
     def.kind === "numeric"
       ? bigNumeric(
@@ -863,10 +873,8 @@ export default async function MetricDetailPage({
             typeof rawCurrent === "string" ? LEVEL_LABEL[rawCurrent] : "—",
           suffix: null,
         };
-  const currentHint = latest
-    ? rawCurrent === null
-      ? `No data yet · ${dayLabel(latest.day)}`
-      : dayLabel(latest.day)
+  const currentHint = currentReading
+    ? dayLabel(currentReading.row.day)
     : "No data yet";
 
   const prompt = `Explain my 14-day ${lowerFirst(def.label)} ${

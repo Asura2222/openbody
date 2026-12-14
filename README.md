@@ -1,14 +1,30 @@
-# Boop
+# OpenBody
 
-**Your wrist data. One link. Any AI.**
+**Own your body's data.**
 
-Boop turns your local wearable data into a private, read-only MCP link any AI can use. No Whoop
+Open-source health and performance intelligence. Your body. Your data. No subscriptions.
+
+OpenBody turns your local wearable data into a private, read-only MCP link any AI can use. No Whoop
 subscription. No app to live in.
 
 ## Status
 
 Private beta. Product spec: `docs/SPEC.md`. Engineering plan: `docs/PLAN.md`.
 Mockups: `mockups/index.html`.
+
+## Run it
+
+```bash
+cp .env.example .env.local   # fill in Clerk, Convex and token values
+npx convex dev --once        # push schema/functions
+pnpm dev                     # http://localhost:3000
+pnpm helper install          # requires OPENBODY_SYNC_TOKEN
+pnpm helper pair
+pnpm helper sync
+```
+
+The deployed beta lives at <https://openbody.vercel.app>. The Clerk instance is invite-only;
+the Convex deployment has usage limits so the free tier cannot silently turn into a bill.
 
 ## Shape
 
@@ -20,6 +36,11 @@ Mockups: `mockups/index.html`.
 ## Principle
 
 The Mac collects. The cloud relays. ChatGPT/Claude asks. Nothing writes back.
+
+## Who
+
+Built by [James Win](https://jameswin.capital). OpenBody is a project from
+[TalentOS](https://talentos.so).
 
 ## License
 

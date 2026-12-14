@@ -1,5 +1,5 @@
 /**
- * Direct route-handler smoke test for the Boop MCP server.
+ * Direct route-handler smoke test for the OpenBody MCP server.
  *
  * Run with: pnpm tsx scripts/test-mcp.ts
  *
@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import { GET as routeGet, POST as routePost } from "../app/api/mcp/route";
 
 const ENDPOINT = "http://localhost:3000/api/mcp";
-const TOKEN = process.env.BOOP_DEV_TOKEN ?? "boop_sk_dev";
+const TOKEN = process.env.OPENBODY_DEV_TOKEN ?? "openbody_sk_dev";
 const PROTOCOL_VERSION = "2025-06-18";
 
 interface JsonRpcResponse {
@@ -96,7 +96,7 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<Re
 }
 
 async function main(): Promise<void> {
-  console.log("Boop MCP direct route test\n");
+  console.log("OpenBody MCP direct route test\n");
 
   // 1. Auth
   const missingAuth = await post(
@@ -122,18 +122,18 @@ async function main(): Promise<void> {
     params: {
       protocolVersion: PROTOCOL_VERSION,
       capabilities: {},
-      clientInfo: { name: "boop-mcp-test", version: "0.1.0" },
+      clientInfo: { name: "openbody-mcp-test", version: "0.1.0" },
     },
   });
   assert.equal(init.status, 200);
   assert.ok(init.json?.result, "initialize result");
-  assert.equal(init.json.result.serverInfo.name, "boop");
+  assert.equal(init.json.result.serverInfo.name, "openbody");
   assert.equal(typeof init.json.result.instructions, "string");
   assert.match(init.json.result.instructions, /read-only/i);
   assert.match(init.json.result.instructions, /diagnos/i);
-  assert.match(init.json.result.instructions, /Boop/);
+  assert.match(init.json.result.instructions, /OpenBody/);
   assert.ok(init.json.result.capabilities?.tools, "tools capability advertised");
-  pass(`initialize -> serverInfo "boop", protocol ${init.json.result.protocolVersion}`);
+  pass(`initialize -> serverInfo "openbody", protocol ${init.json.result.protocolVersion}`);
 
   // 3. Initialized notification
   const initialized = await post({ jsonrpc: "2.0", method: "notifications/initialized" });
@@ -162,7 +162,7 @@ async function main(): Promise<void> {
 
   // 5. tools/call: snapshot
   const snapshot = await callTool("get_health_snapshot", { days: 7 });
-  assert.equal(snapshot.source, "boop");
+  assert.equal(snapshot.source, "openbody");
   assert.equal(typeof snapshot.timezone, "string");
   assert.ok(snapshot.freshness, "freshness included");
   assert.ok(Array.isArray(snapshot.daily));
@@ -198,7 +198,7 @@ async function main(): Promise<void> {
 
   // 7. tools/call: sleep
   const sleep = await callTool("get_sleep_summary", {});
-  assert.equal(sleep.source, "boop");
+  assert.equal(sleep.source, "openbody");
   assert.ok(Array.isArray(sleep.sessions));
   assert.equal(typeof sleep.aggregate.totalMinutes, "number");
   assert.equal(sleep.aggregate.sessions, sleep.sessions.length);
@@ -209,7 +209,7 @@ async function main(): Promise<void> {
 
   // 8. tools/call: workouts
   const workouts = await callTool("get_workout_summary", { days: 90 });
-  assert.equal(workouts.source, "boop");
+  assert.equal(workouts.source, "openbody");
   assert.ok(Array.isArray(workouts.workouts));
   assert.equal(workouts.aggregate.count, workouts.workouts.length);
   assert.equal(typeof workouts.aggregate.totalMinutes, "number");
@@ -221,7 +221,7 @@ async function main(): Promise<void> {
 
   // 9. tools/call: freshness
   const freshness = await callTool("get_data_freshness", {});
-  assert.equal(freshness.source, "boop");
+  assert.equal(freshness.source, "openbody");
   assert.equal(typeof freshness.timezone, "string");
   assert.ok(freshness.freshness);
   assert.equal(typeof freshness.freshness.stale, "boolean");

@@ -5,8 +5,8 @@ import type { DailyMetric, SleepSession, Snapshot, Workout } from "./types";
 
 const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
 const client = convexUrl ? new ConvexHttpClient(convexUrl) : null;
-const readToken = process.env.BOOP_READ_TOKEN ?? "";
-const syncToken = process.env.BOOP_SYNC_TOKEN ?? "";
+const readToken = process.env.OPENBODY_READ_TOKEN ?? "";
+const syncToken = process.env.OPENBODY_SYNC_TOKEN ?? "";
 
 export interface SnapshotInput {
   daily?: DailyMetric[];
@@ -19,7 +19,7 @@ export function emptySnapshot(): Snapshot {
   return {
     generatedAt: new Date().toISOString(),
     timezone: "UTC",
-    source: "boop",
+    source: "openbody",
     daily: [],
     sleep: [],
     workouts: [],

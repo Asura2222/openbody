@@ -4,7 +4,7 @@ import { v } from "convex/values";
 import { SINGLE_USER_ID } from "./lib";
 
 function assertRead(token: string) {
-  const expected = process.env.BOOP_READ_TOKEN;
+  const expected = process.env.OPENBODY_READ_TOKEN;
   if (!expected || token !== expected) {
     throw new Error("unauthorized");
   }
@@ -140,19 +140,25 @@ export const snapshot = query({
       (max, doc) => Math.max(max, doc.updatedAt),
       0,
     );
+    const latestDay = daily.at(-1)?.day ?? null;
+    const latestDayMs = latestDay
+      ? new Date(`${latestDay}T12:00:00Z`).getTime()
+      : null;
+    const stale =
+      latestDayMs === null || Date.now() - latestDayMs > 2 * 86_400_000;
 
     return {
       generatedAt: new Date().toISOString(),
       timezone: profile?.timezone ?? "UTC",
-      source: "boop" as const,
+      source: "openbody" as const,
       daily,
       sleep: sleepDocs.map(mapSleep),
       workouts: workoutDocs.map(mapWorkout),
       freshness: {
         lastSyncAt: lastSync ? new Date(lastSync).toISOString() : null,
-        lastSampleAt: null,
+        lastSampleAt: latestDay ? `${latestDay}T12:00:00.000Z` : null,
         days: daily.length,
-        stale: daily.length === 0,
+        stale,
       },
     };
   },

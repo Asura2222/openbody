@@ -22,7 +22,7 @@ export function AskChips({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-dashed border-line bg-[linear-gradient(180deg,#fffdf9,#fbf8f1)] p-3">
+    <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-dashed border-line bg-[linear-gradient(180deg,var(--color-surface),var(--color-cream))] p-3">
       <span className="mr-1 text-[10px] font-semibold tracking-[0.02em] text-mauve">
         ASK YOUR AI
       </span>

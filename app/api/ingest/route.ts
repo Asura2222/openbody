@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { tokenMatches } from "@/lib/authz";
 import { mergeSnapshot } from "@/lib/store";
 
 export const runtime = "nodejs";
@@ -59,13 +60,20 @@ const ingestSchema = z.object({
   timezone: z.string().min(1).max(80).optional(),
 });
 
+const MAX_BODY_BYTES = 1_000_000;
+
 export async function POST(request: Request) {
-  const expected = process.env.BOOP_SYNC_TOKEN ?? "boop_dev_sync";
+  const expected = process.env.OPENBODY_SYNC_TOKEN ?? "";
   const header = request.headers.get("authorization") ?? "";
   const token = header.replace(/^Bearer\s+/i, "").trim();
 
-  if (!token || token !== expected) {
+  if (!tokenMatches(token, expected)) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  const declaredLength = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
+    return Response.json({ error: "payload_too_large" }, { status: 413 });
   }
 
   const json = await request.json().catch(() => null);
@@ -78,7 +86,19 @@ export async function POST(request: Request) {
     );
   }
 
-  const { inserted } = await mergeSnapshot(parsed.data);
-
-  return Response.json({ ok: true, inserted });
+  try {
+    const { inserted } = await mergeSnapshot(parsed.data);
+    return Response.json(
+      { ok: true, inserted },
+      { headers: { "cache-control": "no-store" } },
+    );
+  } catch (error) {
+    if (String(error).includes("rate_limited")) {
+      return Response.json(
+        { error: "rate_limited", retryAfterSeconds: 30 },
+        { status: 429, headers: { "retry-after": "30" } },
+      );
+    }
+    return Response.json({ error: "sync_failed" }, { status: 500 });
+  }
 }

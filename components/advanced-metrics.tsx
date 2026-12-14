@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { Icon } from "@/components/icons";
+import { formatDay, formatMinutes, mean } from "@/lib/format";
 import type { DailyMetric, SleepSession } from "@/lib/types";
 
 type Unit =
@@ -13,43 +14,37 @@ type Unit =
   | "minutes"
   | "strain"
   | "steps"
-  | "kcal";
+  | "kcal"
+  | "level";
 
 type Metric = {
   label: string;
-  value: number | null;
+  value: number | string | null;
   unit: Unit;
   sub: string;
   href: string;
 };
 
-function average(values: Array<number | null>): number | null {
-  const clean = values.filter(
-    (value): value is number => typeof value === "number",
-  );
-  if (clean.length === 0) return null;
-  return clean.reduce((sum, value) => sum + value, 0) / clean.length;
-}
-
-function formatMinutes(minutes: number): string {
-  const hours = Math.floor(minutes / 60);
-  const mins = Math.round(minutes % 60);
-  return `${hours}h ${String(mins).padStart(2, "0")}m`;
-}
-
-function formatValue(value: number | null, unit: Unit): string {
-  if (value === null || Number.isNaN(value)) return "—";
+function formatValue(value: number | string | null, unit: Unit): string {
+  if (value === null || value === undefined) return "—";
+  if (typeof value === "string") {
+    return value.charAt(0).toUpperCase() + value.slice(1);
+  }
+  if (!Number.isFinite(value)) return "—";
   switch (unit) {
     case "score":
       return `${Math.round(value)}/100`;
     case "minutes":
       return formatMinutes(value);
     case "celsius":
+      return `${value >= 0 ? "+" : ""}${value.toFixed(1)}`;
     case "strain":
       return value.toFixed(1);
     case "steps":
     case "kcal":
       return Math.round(value).toLocaleString();
+    case "level":
+      return "—";
     default:
       return `${Math.round(value)}`;
   }
@@ -59,7 +54,7 @@ function unitLabel(unit: Unit): string {
   switch (unit) {
     case "score":
     case "minutes":
-    case "strain":
+    case "level":
       return "";
     case "ms":
       return "ms";
@@ -71,6 +66,8 @@ function unitLabel(unit: Unit): string {
       return "%";
     case "celsius":
       return "°C";
+    case "strain":
+      return "/21";
     case "steps":
       return "steps";
     case "kcal":
@@ -95,8 +92,11 @@ export function AdvancedMetrics({
   const latest = daily.at(-1);
   if (!latest) return null;
 
+  const window = daily.slice(-14);
   const avg = (key: keyof DailyMetric) =>
-    average(daily.map((row) => row[key] as number | null));
+    mean(window.map((row) => row[key] as number | null));
+  const day = formatDay(latest.day);
+  const sleepNight = sleep ? formatDay(sleep.night) : null;
 
   const groups: Array<{ title: string; metrics: Metric[] }> = [
     {
@@ -106,7 +106,7 @@ export function AdvancedMetrics({
           label: "Readiness",
           value: latest.recovery,
           unit: "score",
-          sub: "today",
+          sub: day,
           href: "/metrics/readiness",
         },
         {
@@ -138,11 +138,25 @@ export function AdvancedMetrics({
           href: "/metrics/spo2",
         },
         {
-          label: "Skin temp",
+          label: "Skin temp Δ",
           value: latest.skinTemp,
           unit: "celsius",
           sub: averageLabel(avg("skinTemp"), "celsius"),
           href: "/metrics/skin-temp",
+        },
+        {
+          label: "Stress",
+          value: latest.stress,
+          unit: "level",
+          sub: "latest reading",
+          href: "/metrics/stress",
+        },
+        {
+          label: "Resilience",
+          value: latest.resilience,
+          unit: "level",
+          sub: "latest reading",
+          href: "/metrics/resilience",
         },
       ],
     },
@@ -167,35 +181,35 @@ export function AdvancedMetrics({
           label: "Sleep need",
           value: latest.sleepNeedMin,
           unit: "minutes",
-          sub: "target",
+          sub: "your strap’s estimate",
           href: "/metrics/sleep",
         },
         {
           label: "Deep",
           value: sleep?.deepMin ?? null,
           unit: "minutes",
-          sub: "last night",
+          sub: sleepNight ? `night of ${sleepNight}` : "latest sleep",
           href: "/metrics/sleep",
         },
         {
           label: "REM",
           value: sleep?.remMin ?? null,
           unit: "minutes",
-          sub: "last night",
+          sub: sleepNight ? `night of ${sleepNight}` : "latest sleep",
           href: "/metrics/sleep",
         },
         {
           label: "Light",
           value: sleep?.lightMin ?? null,
           unit: "minutes",
-          sub: "last night",
+          sub: sleepNight ? `night of ${sleepNight}` : "latest sleep",
           href: "/metrics/sleep",
         },
         {
           label: "Awake",
           value: sleep?.awakeMin ?? null,
           unit: "minutes",
-          sub: "last night",
+          sub: sleepNight ? `night of ${sleepNight}` : "latest sleep",
           href: "/metrics/sleep",
         },
       ],
@@ -218,7 +232,7 @@ export function AdvancedMetrics({
           href: "/metrics/steps",
         },
         {
-          label: "Active calories",
+          label: "Energy (est.)",
           value: latest.activeKcal,
           unit: "kcal",
           sub: averageLabel(avg("activeKcal"), "kcal"),
@@ -228,6 +242,20 @@ export function AdvancedMetrics({
     },
   ];
 
+  const availableGroups = groups
+    .map((group) => ({
+      title: group.title,
+      metrics: group.metrics.filter(
+        (metric) =>
+          metric.value !== null &&
+          metric.value !== undefined &&
+          (typeof metric.value !== "number" || Number.isFinite(metric.value)),
+      ),
+    }))
+    .filter((group) => group.metrics.length > 0);
+
+  if (availableGroups.length === 0) return null;
+
   return (
     <details className="group mt-2.5 rounded-2xl border border-line bg-surface">
       <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3.5 text-[11.5px] font-semibold text-mauve [&::-webkit-details-marker]:hidden">
@@ -235,7 +263,7 @@ export function AdvancedMetrics({
         <span>
           Advanced numbers
           <span className="ml-2 hidden font-normal text-faint sm:inline">
-            every metric we get from your strap
+            every metric in this sync
           </span>
         </span>
         <Icon
@@ -245,7 +273,7 @@ export function AdvancedMetrics({
       </summary>
 
       <div className="space-y-3.5 px-4 pb-4">
-        {groups.map((group) => (
+        {availableGroups.map((group) => (
           <div key={group.title}>
             <div className="mb-1.5 font-mono text-[8.5px] uppercase tracking-[0.12em] text-mauve">
               {group.title}

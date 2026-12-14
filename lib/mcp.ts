@@ -7,7 +7,7 @@ import { z } from "zod";
 import { readSnapshot } from "./store";
 import type { DailyMetric, MetricKey, Snapshot } from "./types";
 
-export const MCP_SERVER_NAME = "boop";
+export const MCP_SERVER_NAME = "openbody";
 export const MCP_SERVER_VERSION = "0.1.0";
 
 /**
@@ -15,17 +15,15 @@ export const MCP_SERVER_VERSION = "0.1.0";
  * clients surface this as the model's system-level guidance for the server.
  */
 export const MCP_INSTRUCTIONS = [
-  "Boop exposes read-only personal wearable data: recovery, sleep, HRV, resting heart rate,",
-  "respiratory rate, SpO2, skin temperature, strain, stress, resilience, steps, active calories",
-  "and workouts.",
+  "OpenBody exposes read-only personal wearable data from your own strap: recovery, sleep, HRV,",
+  "resting heart rate, respiratory rate, SpO2, skin temperature deviation, strain, stress,",
+  "resilience, steps, active energy and workouts.",
   "All tools are read-only; never claim to change, sync or delete data.",
   "Present facts and trends from the returned data. Do not diagnose, treat, or give medical advice.",
-  "Values computed by Boop (recovery, strain, sleep need, sleep efficiency and similar scores)",
-  'must be attributed to "Boop" as the source, never to another brand or platform.',
-  "If a metric is missing or null, say so rather than estimating it.",
+  "Do not invent values or trends. If a metric is missing or null, say so rather than estimating it.",
+  "Attribute the data to OpenBody, the user's own synced strap data — never to a brand name that is not in the payload.",
 ].join(" ");
 
-const DEFAULT_TOKEN = "boop_sk_dev";
 const MAX_DAILY_ROWS = 400;
 const MAX_SERIES_POINTS = 2000;
 const MAX_SESSIONS = 400;
@@ -110,7 +108,7 @@ const workoutSchema = z.object({
 });
 
 const snapshotOutputSchema = z.object({
-  source: z.literal("boop"),
+  source: z.literal("openbody"),
   timezone: z.string(),
   freshness: freshnessSchema,
   daily: z.array(dailyMetricSchema),
@@ -127,7 +125,7 @@ const seriesOutputSchema = z.object({
 });
 
 const sleepSummaryOutputSchema = z.object({
-  source: z.literal("boop"),
+  source: z.literal("openbody"),
   timezone: z.string(),
   days: z.number().int(),
   sessions: z.array(sleepSessionSchema),
@@ -140,7 +138,7 @@ const sleepSummaryOutputSchema = z.object({
 });
 
 const workoutSummaryOutputSchema = z.object({
-  source: z.literal("boop"),
+  source: z.literal("openbody"),
   timezone: z.string(),
   days: z.number().int(),
   workouts: z.array(workoutSchema),
@@ -152,13 +150,13 @@ const workoutSummaryOutputSchema = z.object({
 });
 
 const freshnessOutputSchema = z.object({
-  source: z.literal("boop"),
+  source: z.literal("openbody"),
   timezone: z.string(),
   freshness: freshnessSchema,
 });
 
 function expectedToken(): string {
-  return process.env.BOOP_DEV_TOKEN ?? DEFAULT_TOKEN;
+  return process.env.OPENBODY_DEV_TOKEN ?? "";
 }
 
 function unauthorizedResponse(): Response {
@@ -200,7 +198,7 @@ function jsonRpcError(
   );
 }
 
-/** Constant-time Bearer token check against BOOP_DEV_TOKEN (or the dev default). */
+/** Constant-time Bearer token check against OPENBODY_DEV_TOKEN (or the dev default). */
 export function isAuthorized(request: Request): boolean {
   const header = request.headers.get("authorization");
   if (!header) return false;
@@ -246,7 +244,7 @@ async function buildSnapshot(days: number) {
   const daily = sortedDaily(snapshot).slice(-Math.min(days, MAX_DAILY_ROWS));
 
   return {
-    source: "boop" as const,
+    source: "openbody" as const,
     timezone: snapshot.timezone,
     freshness: snapshot.freshness,
     daily,
@@ -302,7 +300,7 @@ async function buildSleepSummary(days: number) {
     : null;
 
   return {
-    source: "boop" as const,
+    source: "openbody" as const,
     timezone: snapshot.timezone,
     days,
     sessions,
@@ -327,7 +325,7 @@ async function buildWorkoutSummary(days: number) {
   const totalKcal = round1(workouts.reduce((sum, workout) => sum + workout.kcal, 0));
 
   return {
-    source: "boop" as const,
+    source: "openbody" as const,
     timezone: snapshot.timezone,
     days,
     workouts,
@@ -342,7 +340,7 @@ async function buildWorkoutSummary(days: number) {
 async function buildFreshness() {
   const snapshot = await readSnapshot();
   return {
-    source: "boop" as const,
+    source: "openbody" as const,
     timezone: snapshot.timezone,
     freshness: snapshot.freshness,
   };
@@ -355,14 +353,14 @@ const readOnlyAnnotations = {
   openWorldHint: false,
 };
 
-/** Creates a configured Boop MCP server. One instance per HTTP request (stateless). */
-export function createBoopMcpServer(): McpServer {
+/** Creates a configured OpenBody MCP server. One instance per HTTP request (stateless). */
+export function createOpenBodyMcpServer(): McpServer {
   const server = new McpServer(
     {
       name: MCP_SERVER_NAME,
       version: MCP_SERVER_VERSION,
-      title: "Boop",
-      description: "Read-only personal wearable health data from Boop.",
+      title: "OpenBody",
+      description: "Read-only personal wearable health data from OpenBody.",
     },
     { instructions: MCP_INSTRUCTIONS },
   );
@@ -486,7 +484,7 @@ export function createBoopMcpServer(): McpServer {
     {
       title: "Get data freshness",
       description:
-        "Report when Boop last synced and last received samples, the timezone, and whether the " +
+        "Report when OpenBody last synced and last received samples, the timezone, and whether the " +
         "data is stale. Read-only.",
       inputSchema: z.object({}),
       outputSchema: freshnessOutputSchema,
@@ -503,9 +501,42 @@ export function createBoopMcpServer(): McpServer {
  * Request, so the web-standard transport is used directly (no Express adapter).
  * A fresh server + transport pair is required per request in stateless mode.
  */
+const RATE_LIMIT_PER_MINUTE = 120;
+const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function rateLimitKey(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for") ?? "";
+  const ip = forwarded.split(",")[0]?.trim() || "unknown";
+  const token = (request.headers.get("authorization") ?? "").slice(-10);
+  return `${ip}:${token}`;
+}
+
+function isRateLimited(request: Request): boolean {
+  const now = Date.now();
+  const key = rateLimitKey(request);
+  const bucket = rateBuckets.get(key);
+  if (!bucket || bucket.resetAt <= now) {
+    rateBuckets.set(key, { count: 1, resetAt: now + 60_000 });
+    if (rateBuckets.size > 2_000) {
+      for (const [entry, value] of rateBuckets) {
+        if (value.resetAt <= now) rateBuckets.delete(entry);
+      }
+    }
+    return false;
+  }
+  bucket.count += 1;
+  return bucket.count > RATE_LIMIT_PER_MINUTE;
+}
+
 export async function handleMcpRequest(request: Request): Promise<Response> {
   if (!isAuthorized(request)) {
     return unauthorizedResponse();
+  }
+
+  if (isRateLimited(request)) {
+    return jsonRpcError(429, -32002, "Too many requests. Try again in a minute.", {
+      "retry-after": "60",
+    });
   }
 
   if (request.method !== "POST") {
@@ -517,7 +548,7 @@ export async function handleMcpRequest(request: Request): Promise<Response> {
     );
   }
 
-  const server = createBoopMcpServer();
+  const server = createOpenBodyMcpServer();
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
@@ -525,9 +556,11 @@ export async function handleMcpRequest(request: Request): Promise<Response> {
 
   try {
     await server.connect(transport);
-    return await transport.handleRequest(request);
+    const response = await transport.handleRequest(request);
+    response.headers.set("cache-control", "no-store");
+    return response;
   } catch (error) {
-    console.error("[boop/mcp] request failed:", error);
+    console.error("[openbody/mcp] request failed:", error);
     return jsonRpcError(500, -32603, "Internal server error");
   } finally {
     try {

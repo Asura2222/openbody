@@ -25,7 +25,7 @@ export const upsert = mutation({
     payload: v.any(),
   },
   handler: async (ctx, args) => {
-    const expected = process.env.BOOP_SYNC_TOKEN;
+    const expected = process.env.OPENBODY_SYNC_TOKEN;
     if (!expected || args.token !== expected) {
       throw new Error("unauthorized");
     }
@@ -36,6 +36,16 @@ export const upsert = mutation({
       workouts?: Row[];
       timezone?: string;
     };
+    if (
+      (payload.daily?.length ?? 0) > 400 ||
+      (payload.sleep?.length ?? 0) > 400 ||
+      (payload.workouts?.length ?? 0) > 400
+    ) {
+      throw new Error("payload_too_large");
+    }
+    if (payload.timezone && payload.timezone.length > 80) {
+      throw new Error("invalid_payload");
+    }
     const now = Date.now();
     const counts = { daily: 0, sleep: 0, workouts: 0 };
 
@@ -43,9 +53,13 @@ export const upsert = mutation({
       .query("profiles")
       .withIndex("by_user", (q) => q.eq("userId", SINGLE_USER_ID))
       .unique();
+    if (profile?.lastIngestAt && now - profile.lastIngestAt < 30_000) {
+      throw new Error("rate_limited");
+    }
     if (profile) {
       await ctx.db.patch(profile._id, {
         timezone: payload.timezone ?? profile.timezone,
+        lastIngestAt: now,
       });
     } else {
       await ctx.db.insert("profiles", {
@@ -53,6 +67,7 @@ export const upsert = mutation({
         timezone: payload.timezone ?? "UTC",
         units: "metric",
         createdAt: now,
+        lastIngestAt: now,
       });
     }
 
@@ -62,7 +77,7 @@ export const upsert = mutation({
       const doc = {
         userId: SINGLE_USER_ID,
         day,
-        source: "boop",
+        source: "openbody",
         recovery: num(row.recovery),
         sleepTotalMin: num(row.sleepTotalMin),
         sleepNeedMin: num(row.sleepNeedMin),
@@ -93,7 +108,7 @@ export const upsert = mutation({
     for (const row of payload.sleep ?? []) {
       const externalId = str(row.id);
       const night = str(row.night);
-      if (!externalId || !night) continue;
+      if (!externalId || externalId.length > 120 || !night) continue;
       const doc = {
         userId: SINGLE_USER_ID,
         externalId,
@@ -124,11 +139,11 @@ export const upsert = mutation({
     for (const row of payload.workouts ?? []) {
       const externalId = str(row.id);
       const start = str(row.start);
-      if (!externalId || !start) continue;
+      if (!externalId || externalId.length > 120 || !start) continue;
       const doc = {
         userId: SINGLE_USER_ID,
         externalId,
-        sport: str(row.sport),
+        sport: str(row.sport).slice(0, 80),
         start,
         end: str(row.end),
         strain: num(row.strain) ?? 0,

@@ -1,33 +1,61 @@
-# Boop build status
+# OpenBody build status
 
-Date: 2026-12-13 · First vertical slice: **working end to end and deployed**
+Date: 2026-12-13 · Private beta: **working end to end and deployed**
 
 ## Deployed
 
-- **App:** https://boop-theta-gilt.vercel.app
-- **MCP:** https://boop-theta-gilt.vercel.app/api/mcp
-- **Vercel project:** `asuras-projects-a56a3b40/boop` (personal scope, separate from TalentOS)
-- **Data path:** Mac helper → `POST /api/ingest` on Vercel → Convex deployment `boop` →
-  dashboard and MCP.
-- **Remote MCP check:** 5 tools, 7-day snapshot, timezone `America/Los_Angeles`, all passing.
-- **Security note:** the dashboard is public to anyone with the URL, and the Connect page can
-  reveal the MCP token. Keep the URL private, or gate the UI with Clerk before sharing it.
+- **App:** https://openbody.vercel.app
+- **MCP:** https://openbody.vercel.app/api/mcp
+- **Vercel project:** `asuras-projects-a56a3b40/openbody` (personal scope, separate from TalentOS)
+- **Convex project:** `openbody` · dev deployment `canny-hound-849`
+- **Clerk app:** `OpenBody` (development instance, issuer
+  `https://relaxing-dragon-8336.clerk.accounts.dev`)
+- **Data path:** Mac helper → `POST /api/ingest` on Vercel → Convex → dashboard, digest, and MCP.
+- **Privacy:** the dashboard is behind Clerk; `/api/mcp` and `/api/ingest` stay on their bearer
+  tokens so ChatGPT/Claude and the Helper can reach them.
+
+## Security and limits
+
+- **Clerk is invite-only.** Sign-up allowlist contains only the owner email
+  (`win@talentos.so`); disposable email domains are blocked. Allowed origins are the
+  OpenBody production URL, the project URL, the legacy URL, and localhost.
+- **Convex usage limits** pause the deployment before the free tier can be exceeded:
+  400k function calls/month, 25k/day, 1 GB database I/O, 1 GB data egress, and
+  1 GB-hour query/mutation compute.
+- **Ingest:** bearer token is compared in constant time, payloads are capped at 1 MB and
+  400 rows per array, and the mutation rejects syncs less than 30 seconds apart.
+- **MCP:** bearer auth, 120 requests/minute per IP + token suffix, `POST` only,
+  `no-store` responses.
+- **Dashboard APIs:** `/api/status`, `/api/export`, and `/api/delete` require a signed-in,
+  allowlisted Clerk user. Delete also requires a same-origin request.
+- **Fail closed:** if a token env var is missing, the API rejects every request rather than
+  falling back to a shared default.
+- **Headers:** `nosniff`, `DENY` framing, strict referrer policy, and a restrictive
+  permissions policy.
+- **Mac helper:** config directory is `0700`, config file `0600`, token is redacted in
+  status output, and the helper refuses to send its token over plain HTTP to a remote host.
+- **No paid AI calls:** the digest is rule-based; it does not call an LLM or a paid API.
 
 ## Run it
 
 ```bash
 pnpm dev                 # http://localhost:3000
-pnpm helper install      # writes ~/.config/boop/config.json (0600)
+pnpm helper install      # writes ~/.config/openbody/config.json (0600)
 pnpm helper pair         # pairs the collector
 pnpm helper sync         # pushes summaries to /api/ingest
 pnpm helper status
 pnpm tsx scripts/test-mcp.ts
 set -a; source .env.local; set +a; pnpm tsx scripts/test-mcp-remote.ts
+node scripts/mobile-shot.mjs http://localhost:3000/ 390 844 dark
 ```
 
-The helper's collector is a **mock** for this slice. It returns 14 daily rows, 14 sleep
-sessions, and 3 workouts. The BLE collector is the next slice; the `Collector` interface is
-already in `helper/collector.ts`, so the swap does not touch the UI, ingest, or MCP.
+The helper's collector is still a **mock** for this slice. It returns 14 daily rows, 14 sleep
+sessions, and 3 workouts. The `Collector` interface is in `helper/collector.ts`; replacing the
+mock with the real BLE collector does not touch the UI, ingest, digest, or MCP.
+
+The app currently shows a **12-day imported history** ending 28 April 2026, copied from the
+user's local Noop database with `scripts/import-noop-history.ts`. This is a UI/data-honesty
+simulation, not the shipping collector. The app labels old data and does not present it as today.
 
 ## Architecture
 
@@ -36,7 +64,8 @@ already in `helper/collector.ts`, so the swap does not touch the UI, ingest, or 
 - The Mac helper pairs with the strap, keeps raw data local, and syncs daily summaries every
   15 minutes.
 - The web app stores summaries in Convex, issues the read-only MCP token, serves `/api/mcp`,
-  and holds the dashboard, Feed, Plan, and Settings.
+  and holds Today, the Daily Digest, Connect AI (including the prompt library), Plan, and
+  Settings.
 - A Mac-only build would not work for ChatGPT: ChatGPT cannot reach `localhost`, and a
   sleeping Mac breaks scheduled tasks. A web-only build cannot pair with the strap because
   browsers cannot do the required BLE bond. Both surfaces are needed.
@@ -45,58 +74,55 @@ already in `helper/collector.ts`, so the swap does not touch the UI, ingest, or 
 
 | Surface | State |
 | --- | --- |
-| Landing / onboarding | One-download helper flow, copy install command, live sync status |
-| Today | Data-backed readiness, Sleep / Heart Rate / Stress / Resilience, 14-day chart, all-metrics Advanced drawer |
+| Landing / onboarding | Helper flow, copy command, live sync status; no fake download |
+| Today | Data-backed readiness, adaptive vitals, 14-day chart with real gaps, all-metrics drawer |
+| Daily Digest | `/digest`: newsletter-style summary, recommendations, food ideas, precautions, evidence |
 | Metric pages | 12 routes: readiness, sleep, heart-rate, stress, resilience, hrv, respiratory, spo2, skin-temp, strain, steps, calories |
-| Connect AI | Real endpoint/token, copy, **real test connection**, ChatGPT / Claude / Cursor / Claude Code setup |
-| Feed | Functional filters, click-to-copy cards, open in ChatGPT/Claude, custom prompt box |
-| Plan | Beta/Pro cards, real connection card, waitlist mailto, no fake usage numbers |
-| Settings | Real last sync, refresh, JSON export, delete, license link |
-| MCP | 5 read-only tools, bearer auth, 14/14 local checks, deployed remote client test passing |
-| Mac helper | install, pair, sync, status, start (15-minute loop), token-safe config |
-| Backend | Live Convex project + schema + `ingest.upsert` / `metrics.snapshot`; production reads Convex |
-| Auth | New Clerk app + keys + ClerkProvider/middleware; UI gate still open |
-| affectUI free set | SegmentedControl (Feed), ProgressTracker (Settings setup), CodeBlock (Connect/Onboarding), EmptyState (Today no-data) |
+| Connect AI | Endpoint/token, real test connection, ChatGPT / Claude / Cursor / Claude Code setup, **prompt library folded in from Feed** |
+| Feed | Redirects to `/connect#prompts`; no longer a separate tab |
+| Plan | Honest beta/open-source cards; no Pro subscription or fake waitlist |
+| Settings | Real Clerk identity, theme picker, last sync, JSON export, delete, legal acknowledgement |
+| MCP | 5 read-only tools, bearer auth, 14/14 local checks, remote client test |
+| Mac helper | install, pair, sync, status, start (15-minute loop), token-safe config, legacy config migration |
+| Auth | New Clerk app, ClerkProvider + middleware, `/sign-in`, `/sign-up`, legal checkbox gate |
+| Theme | System / Light / Dark, system default, pre-paint theme script |
+| SEO / sharing | OG image `public/og.png`, 512 icon, Apple icon, favicon, manifest, robots, sitemap, JSON-LD, canonical and Twitter metadata |
+| Quotes | Daily rotation on Today from a curated, sourced list |
+| affectUI free set | SegmentedControl, ProgressTracker, CodeBlock, EmptyState; themed through `--aui-*` |
 
-## Mobile
+## Truthfulness
 
-Checked at **320 px, 390 px, and 1280 px**:
+- Charts break lines and bars where days are missing instead of connecting across gaps.
+- Vitals only render cards with a real reading; no placeholder scores.
+- Advanced numbers only show metrics present in the current sync.
+- "Last night" is now "latest sleep · night of …" so stale data is not mislabeled.
+- The digest is explicitly marked **rule-based preview**; it does not claim an LLM wrote it.
+- Old data is labeled with its date and age. Current sample: 28 April 2026, 229 days old.
+- Nutritional suggestions are general and explicitly not personalized medical/nutrition advice.
 
-- Two-column vitals on phones; one-column only on very narrow screens.
-- Bottom nav respects the iOS safe area; content has clearance above it.
-- Onboarding steps stack on phones instead of scrolling sideways.
-- Metric pages have no horizontal overflow; charts use a responsive SVG viewBox.
-- Feed, Plan, and Settings stack cleanly; the Plan price/period no longer collides.
-
-## Commands and checks
+## Checks
 
 ```bash
-pnpm exec tsc --noEmit     # passes
-pnpm build                 # passes; 14 routes
+pnpm exec tsc --noEmit        # passes
+pnpm build                    # passes
 pnpm tsx scripts/test-mcp.ts  # 14/14 local checks
 set -a; source .env.local; set +a; pnpm tsx scripts/test-mcp-remote.ts
 ```
 
+Mobile checked at **390 px** with CDP device emulation and desktop at **1280 px**:
+
+- No horizontal overflow (`scrollWidth === innerWidth`).
+- Bottom nav is hidden on `/digest` for a focused reading view.
+- Three tabs remain: Today, Connect AI, Settings.
+- Digest stacks into a single scrolled newsletter.
+
 ## Open items
 
-1. **BLE collector** — replace `MockCollector` with the real strap collector. This is the
-   one remaining "make the numbers yours" step.
-2. **UI auth gate** — Clerk is installed but the dashboard is public to anyone with the URL.
-   Gate the app pages with `auth.protect()` while keeping `/api/mcp`, `/api/mcp/health`, and
-   `/api/ingest` on their bearer/sync tokens. Do this before sharing the link.
-3. **Clerk → Convex JWT template** — the Convex project and Clerk app exist and are linked,
-   but the `convex` JWT template needs the Clerk Convex integration activated in the
-   dashboard. The current UI uses server-side read/sync tokens instead, so this is not
-   blocking the beta.
-4. **affectUI Pro (optional)** — the free set is integrated and themed through `--aui-*`.
-   The app's core Button/Card/Badge stay original to keep the brand consistent. The Pro 228
-   still require a license or `AFFECTUI_TOKEN`; they are not copied.
-5. **Clerk production instance** — the deployment currently uses Clerk development keys.
-   Create a production instance and rotate the keys before a public launch.
-
-## Data honesty
-
-Every card reads from the same Convex store the helper writes. No card values are hardcoded in
-the JSX. For this slice the store is populated by the helper's **mock collector**; the next
-slice replaces it with the strap collector. Until then, the numbers are seeded demo data, not
-the strap's.
+1. **BLE collector** — replace `MockCollector` with the real strap collector. This is the one
+   remaining "make the numbers yours" step.
+2. **Clerk production instance** — the deployed app uses Clerk development keys. A production
+   instance needs a real domain and DNS; `openbody.vercel.app` is the beta URL.
+3. **Legal review** — the terms/privacy pages are plain-English beta documents, not lawyer-reviewed.
+4. **Legacy cleanup** — old `boop`/`oop` Vercel aliases, Convex projects and Clerk apps can be
+   removed once the new OpenBody links are confirmed.
+5. **iOS shell** — the helper is a CLI today; a signed menu-bar/app wrapper is next.

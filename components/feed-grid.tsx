@@ -1,11 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 
 import { SegmentedControl } from "@/components/affect/segmented-control";
 import { PromptCard } from "@/components/prompt-card";
-import { Button, buttonClass } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
 const filters = ["All", "Morning", "Training", "Sleep", "Stress", "Weekly"];
@@ -91,7 +90,7 @@ export function FeedGrid() {
           <PromptCard key={prompt.title} {...prompt} />
         ))}
 
-        <Card className="flex min-h-[230px] flex-col gap-2.5 border-dashed bg-[linear-gradient(180deg,#fffdf9,#fbf8f1)] p-4 shadow-none">
+        <Card className="flex min-h-[230px] flex-col gap-2.5 border-dashed bg-[linear-gradient(180deg,var(--color-surface),var(--color-cream))] p-4 shadow-none">
           <div className="flex items-center justify-between">
             <span className="rounded-full bg-surface-2 px-2.5 py-1 text-[10.5px] font-semibold text-mauve">
               Make your own
@@ -106,7 +105,7 @@ export function FeedGrid() {
           <textarea
             value={custom}
             onChange={(event) => setCustom(event.target.value)}
-            placeholder="Write it the way you’d say it. Boop gives the model the right tools."
+            placeholder="Write it the way you’d say it. OpenBody gives the model the right tools."
             className="min-h-[92px] w-full flex-1 resize-none rounded-xl border border-line bg-surface p-2.5 text-[11.5px] leading-relaxed text-plum placeholder:text-faint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose/30"
           />
           <div className="flex flex-wrap gap-1.5">
@@ -118,12 +117,6 @@ export function FeedGrid() {
             >
               {copied ? "Copied" : "Copy prompt"}
             </Button>
-            <Link
-              href="/connect"
-              className={buttonClass({ variant: "ghost", size: "sm" })}
-            >
-              Connect AI
-            </Link>
           </div>
         </Card>
       </div>

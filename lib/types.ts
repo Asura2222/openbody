@@ -56,7 +56,7 @@ export interface Freshness {
 export interface Snapshot {
   generatedAt: string;
   timezone: string;
-  source: "boop";
+  source: "openbody";
   daily: DailyMetric[];
   sleep: SleepSession[];
   workouts: Workout[];

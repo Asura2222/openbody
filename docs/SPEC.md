@@ -1,4 +1,4 @@
-# Boop — product spec (v1, private beta)
+# OpenBody — product spec (v1, private beta)
 
 ## Problem
 
@@ -8,12 +8,12 @@ heart rate, stress, and resilience — without opening another health app.
 
 ## One-liner
 
-**Boop is one Mac helper + one private MCP link.** It pairs with your strap, keeps raw data on your
+**OpenBody is one Mac helper + one private MCP link.** It pairs with your strap, keeps raw data on your
 Mac, and gives ChatGPT or Claude read-only access to daily summaries.
 
 ## Product stance
 
-- **All-in-one.** One download: the Boop Helper. No other collector app to install.
+- **All-in-one.** One download: the OpenBody Helper. No other collector app to install.
 - **Not a health app.** A data link with a small key-vitals view. The dashboard is for trust; the
   AI is where you live.
 - **First dial:** Sleep, Heart Rate, Stress, Resilience. No HRV jargon. Technical numbers
@@ -37,7 +37,7 @@ with a one-download setup. Private beta first; public later.
 
 ## Core flow
 
-Download the Boop Helper → pair your strap → first sync → connect AI (MCP URL + token) → ask in
+Download the OpenBody Helper → pair your strap → first sync → connect AI (MCP URL + token) → ask in
 ChatGPT/Claude → revoke or delete.
 
 ## MVP scope (weekend)
@@ -93,7 +93,7 @@ to PolyForm Noncommercial 1.0.0. MIT is too permissive for "don't copy my code o
 
 ## Implementation note (private beta)
 
-The Boop Helper is the collector: BLE, local SQLite, summary sync. The product never asks the user
+The OpenBody Helper is the collector: BLE, local SQLite, summary sync. The product never asks the user
 to install another app. The private-beta helper may reuse open-source BLE protocol packages under
 their licenses; required notices live in `NOTICE`. A clean-room collector is required before a
 commercial launch.
@@ -108,7 +108,7 @@ commercial launch.
 
 1. Audience: **private beta**, open-source repo.
 2. Home screen: **ChatGPT + Claude** (any MCP client later).
-3. Data source v1: **Boop Helper on macOS**; no iPhone bridge.
+3. Data source v1: **OpenBody Helper on macOS**; no iPhone bridge.
 4. Metrics: **sleep, heart rate, stress, resilience**; technical data in Advanced.
 5. Prompts: the six Feed examples in the mockup.
 6. Freshness: **15 minutes**.

@@ -1,4 +1,4 @@
-# Boop mockups
+# OpenBody mockups
 
 Open `index.html` in the in-app browser or any browser. The prototype bar switches screens; the
 left/right arrow keys also work.

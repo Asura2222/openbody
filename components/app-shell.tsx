@@ -1,5 +1,6 @@
 "use client";
 
+import { useUser } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -9,7 +10,6 @@ import { cn } from "@/lib/cn";
 
 const nav: Array<{ href: string; label: string; icon: IconName }> = [
   { href: "/", label: "Today", icon: "grid" },
-  { href: "/feed", label: "Feed", icon: "feed" },
   { href: "/connect", label: "Connect AI", icon: "link" },
   { href: "/settings", label: "Settings", icon: "settings" },
 ];
@@ -27,13 +27,23 @@ export function AppShell({
   lastSyncLabel?: string;
 }) {
   const pathname = usePathname();
+  const readingMode = pathname === "/digest";
+  const { user } = useUser();
+  const displayName =
+    user?.fullName ?? user?.firstName ?? (user ? "OpenBody member" : "Private beta");
+  const initials =
+    (user?.firstName?.[0] ?? user?.fullName?.[0] ?? "O").toUpperCase() +
+    (user?.lastName?.[0] ?? "");
 
   return (
     <div className="min-h-screen bg-cream">
       <div className="mx-auto flex min-h-screen w-full max-w-[1440px]">
-        <aside className="hidden w-[228px] shrink-0 flex-col border-r border-line bg-[linear-gradient(180deg,#fbf8f1,#faf6ec)] px-3.5 py-5 lg:flex">
+        <aside className="hidden w-[228px] shrink-0 flex-col border-r border-line bg-[linear-gradient(180deg,var(--color-surface),var(--color-cream))] px-3.5 py-5 lg:flex">
           <div className="px-1.5">
             <Logo />
+            <p className="mt-2 font-mono text-[8px] uppercase tracking-[0.16em] text-faint">
+              Own your body&apos;s data
+            </p>
           </div>
           <nav className="mt-6 flex flex-col gap-1" aria-label="Main">
             {nav.map((item) => {
@@ -45,7 +55,7 @@ export function AppShell({
                   className={cn(
                     "flex items-center gap-2.5 rounded-[11px] px-2.5 py-2.5 text-[12.5px] font-medium transition",
                     active
-                      ? "bg-plum text-white"
+                      ? "bg-plum text-on-plum"
                       : "text-mauve hover:bg-surface-3 hover:text-plum",
                   )}
                 >
@@ -71,21 +81,72 @@ export function AppShell({
             </div>
             <div className="flex items-center gap-2 rounded-[10px] px-2 py-1.5">
               <span className="grid size-7 place-items-center rounded-full bg-rose-soft text-[10px] font-bold text-rose-ink">
-                JW
+                {initials}
               </span>
-              <div>
-                <div className="text-[11px] font-semibold text-plum">James Win</div>
-                <div className="text-[9.5px] text-faint">Personal</div>
+              <div className="min-w-0">
+                <div className="truncate text-[11px] font-semibold text-plum">
+                  {displayName}
+                </div>
+                <div className="text-[9.5px] text-faint">
+                  {user ? "Personal" : "Local preview"}
+                </div>
               </div>
             </div>
           </div>
         </aside>
 
-        <main className="min-w-0 flex-1 pb-28 lg:pb-0">{children}</main>
+        <main className={cn("min-w-0 flex-1", readingMode ? "pb-0" : "pb-28 lg:pb-0")}>
+          {children}
+          <footer className="border-t border-line px-4 py-4 text-[9.5px] leading-relaxed text-faint sm:px-6 lg:px-8">
+            <p>
+              OpenBody is a wellness tool, not a medical device. It does not
+              diagnose or treat anything, and it is not a substitute for medical
+              advice.
+              <span className="mx-1.5 text-line-strong">·</span>
+              <a className="underline decoration-line-strong underline-offset-2 hover:text-mauve" href="/legal/terms">
+                Terms
+              </a>
+              <span className="mx-1"> </span>
+              <a className="underline decoration-line-strong underline-offset-2 hover:text-mauve" href="/legal/privacy">
+                Privacy
+              </a>
+            </p>
+            <p className="mt-1.5">
+              Made with love by{" "}
+              <a
+                href="/about"
+                className="font-medium text-mauve underline decoration-line-strong underline-offset-2 hover:text-plum"
+              >
+                James Win
+              </a>
+              <span className="mx-1.5 text-line-strong">·</span>
+              <a
+                href="https://jameswin.capital"
+                target="_blank"
+                rel="noreferrer"
+                className="underline decoration-line-strong underline-offset-2 hover:text-mauve"
+              >
+                jameswin.capital
+              </a>
+              <span className="mx-1.5 text-line-strong">·</span>
+              <a
+                href="https://talentos.so"
+                target="_blank"
+                rel="noreferrer"
+                className="underline decoration-line-strong underline-offset-2 hover:text-mauve"
+              >
+                TalentOS
+              </a>
+            </p>
+          </footer>
+        </main>
       </div>
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/90 backdrop-blur-lg lg:hidden"
+        className={cn(
+          "fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface lg:hidden",
+          readingMode && "hidden",
+        )}
         aria-label="Main"
       >
         <div

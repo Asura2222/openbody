@@ -20,7 +20,7 @@ export function RefreshData() {
 
   return (
     <Button variant="ghost" size="sm" onClick={refresh} disabled={pending}>
-      {pending ? "Refreshing…" : done ? "Refreshed" : "Refresh data"}
+      {pending ? "Reloading…" : done ? "Reloaded" : "Reload page"}
     </Button>
   );
 }

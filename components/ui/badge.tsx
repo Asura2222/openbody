@@ -9,7 +9,7 @@ const tones: Record<BadgeTone, string> = {
   rose: "bg-rose-soft text-rose-ink",
   lavender: "bg-lavender-soft text-lavender",
   sage: "bg-sage-soft text-sage",
-  dark: "bg-plum text-white",
+  dark: "bg-plum text-on-plum",
 };
 
 export function Badge({

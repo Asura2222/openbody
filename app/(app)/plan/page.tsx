@@ -1,7 +1,7 @@
 import { Icon } from "@/components/icons";
 import { SectionHeading } from "@/components/section-heading";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonClass } from "@/components/ui/button";
+import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { readSnapshot } from "@/lib/store";
 
@@ -17,96 +17,102 @@ export default async function PlanPage() {
         minute: "2-digit",
       })
     : "Never";
+  const stale = snapshot.freshness.stale || snapshot.daily.length === 0;
 
   return (
     <div className="px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
       <SectionHeading
         eyebrow="Plan"
-        title="Private beta. No card required."
-        description="Boop is free while we build. When Pro ships, founding members keep it free."
+        title="No subscription to your own data."
+        description="OpenBody is open source and free in this private beta. Self-host it, or use this hosted beta while we build."
       />
 
       <div className="grid gap-3 lg:grid-cols-2">
-        <Card className="flex min-h-[420px] flex-col gap-3 border-rose/30 bg-[linear-gradient(180deg,#fffdf9,#fdf6f2)] p-5">
+        <Card className="flex min-h-[420px] flex-col gap-3 border-rose/30 bg-[linear-gradient(180deg,var(--color-surface),var(--color-rose-soft))] p-5">
           <div className="flex items-center justify-between">
             <Badge tone="sage">Current</Badge>
-            <Badge tone="dark">Beta</Badge>
+            <Badge tone="dark">Private beta</Badge>
           </div>
           <div className="font-display text-[26px] tracking-[-0.03em]">
-            Boop Beta
+            OpenBody Beta
           </div>
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
             <span className="text-[38px] font-semibold leading-none tracking-[-0.05em]">
               $0
             </span>
             <span className="text-xs font-medium text-mauve">
-              forever, for now
+              while we build
             </span>
           </div>
           <p className="text-[11.5px] leading-relaxed text-mauve">
-            Everything you need to connect a wearable and ask your AI.
+            Everything that exists today. No card, no trial countdown, no
+            paywall between you and your own readings.
           </p>
           <ul className="mt-1 flex flex-col gap-2 text-[12px] text-mauve">
             {[
-              "1 wearable source",
-              "15-minute sync",
-              "5 MCP tools",
-              "1 AI client",
-              "90-day history",
+              "Your wearable summaries, not a lock-in",
+              "Read-only MCP link for any AI client",
+              "Every metric your strap reports in this sync",
+              "Local-first Helper on your Mac",
+              "No ads and no resale of your data",
             ].map((item) => (
-              <li key={item} className="flex items-center gap-2">
-                <span className="size-1.5 rounded-full bg-rose" />
+              <li key={item} className="flex items-start gap-2">
+                <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-rose" />
                 {item}
               </li>
             ))}
           </ul>
-          <Button variant="ghost" size="sm" className="mt-auto" disabled>
-            Current plan
-          </Button>
+          <div className="mt-auto rounded-xl border border-line bg-surface/70 p-3 text-[10.5px] leading-relaxed text-mauve">
+            The app is free because it is early. If hosting ever needs to be
+            paid, it will be for hosting — not for access to your data.
+          </div>
         </Card>
 
         <Card className="flex min-h-[420px] flex-col gap-3 p-5">
           <div className="flex items-center justify-between">
-            <Badge tone="lavender">Later</Badge>
-            <Badge>Founding member perk</Badge>
+            <Badge tone="lavender">Open source</Badge>
+            <Badge>AGPL-3.0</Badge>
           </div>
           <div className="font-display text-[26px] tracking-[-0.03em]">
-            Boop Pro
+            OpenBody, self-hosted
           </div>
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
             <span className="text-[38px] font-semibold leading-none tracking-[-0.05em]">
-              $8
+              Yours
             </span>
             <span className="text-xs font-medium text-mauve">
-              / month, maybe
+              to run, inspect, and change
             </span>
           </div>
           <p className="text-[11.5px] leading-relaxed text-mauve">
-            For people who want the full history and more AI clients.
+            The repo is open under AGPL-3.0. Run the stack yourself, keep the
+            data where you want it, and change the parts that do not fit.
           </p>
           <ul className="mt-1 flex flex-col gap-2 text-[12px] text-mauve">
             {[
-              "Unlimited history",
-              "Unlimited AI clients",
-              "Priority sync",
-              "Routines + weekly reviews",
-              "Founding members free",
+              "No proprietary data format",
+              "No mandatory hosted account",
+              "No feature held back from self-hosters",
+              "Bring other wearables and health sources over time",
             ].map((item) => (
-              <li key={item} className="flex items-center gap-2">
-                <span className="size-1.5 rounded-full bg-lavender" />
+              <li key={item} className="flex items-start gap-2">
+                <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-lavender" />
                 {item}
               </li>
             ))}
           </ul>
           <a
-            href="mailto:hello@boop.app?subject=Boop%20Pro%20waitlist"
+            href="https://www.gnu.org/licenses/agpl-3.0.html"
+            target="_blank"
+            rel="noreferrer"
             className={buttonClass({
-              variant: "primary",
+              variant: "ghost",
               size: "sm",
               className: "mt-auto",
             })}
           >
-            Join the waitlist
+            Read the license
+            <Icon name="external" className="size-3.5" />
           </a>
         </Card>
       </div>
@@ -116,13 +122,16 @@ export default async function PlanPage() {
           <h3 className="text-[15px] font-semibold tracking-[-0.02em]">
             Your connection
           </h3>
-          <Badge tone="sage">
-            <span className="size-1.5 rounded-full bg-sage" /> Live
+          <Badge tone={stale ? "neutral" : "sage"}>
+            <span
+              className={`size-1.5 rounded-full ${stale ? "bg-faint" : "bg-sage"}`}
+            />
+            {stale ? "Data is old" : "Live"}
           </Badge>
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           {[
-            ["Source", "Boop Helper"],
+            ["Source", stale ? "Imported history" : "Helper · demo collector"],
             ["Last sync", lastSync],
             ["History", `${snapshot.daily.length} days`],
           ].map(([label, value]) => (

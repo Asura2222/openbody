@@ -8,9 +8,14 @@ import { SyncStatus } from "@/components/sync-status";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
+export const metadata = {
+  title: "Setup",
+  robots: { index: false, follow: false },
+};
+
 const steps = [
-  { label: "Create your Boop", sub: "Account ready", state: "done" as const },
-  { label: "Install the Boop Helper", sub: "One download", state: "active" as const },
+  { label: "Create your OpenBody", sub: "Account ready", state: "done" as const },
+  { label: "Install the OpenBody Helper", sub: "From the repo", state: "active" as const },
   { label: "Connect your AI", sub: "MCP link", state: "todo" as const },
 ];
 
@@ -48,7 +53,7 @@ export default function OnboardingPage() {
                     step.state === "done"
                       ? "mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-sage-soft text-sage"
                       : step.state === "active"
-                        ? "mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-plum font-mono text-[10px] text-white"
+                        ? "mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-plum font-mono text-[10px] text-on-plum"
                         : "mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border border-line-strong font-mono text-[10px]"
                   }
                 >
@@ -75,37 +80,32 @@ export default function OnboardingPage() {
               Step 2 of 3
             </div>
             <h1 className="mt-2 font-display text-[clamp(30px,4vw,42px)] leading-none tracking-[-0.03em]">
-              Install the Boop Helper.
+              Install the OpenBody Helper.
             </h1>
             <p className="mt-3 max-w-[52ch] text-[13px] leading-relaxed text-mauve">
-              One download. The Boop Helper pairs with your strap over Bluetooth,
-              keeps the raw data on your Mac, and syncs daily summaries every 15
-              minutes. No other app to install.
+              The OpenBody Helper is a private beta build. From your repo
+              checkout it installs the Mac collector and syncs daily summaries
+              every 15 minutes. This slice ships with a <strong className="font-semibold text-plum">demo collector</strong>;
+              real BLE pairing is the next slice. No other collector app to
+              install.
             </p>
 
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <CopyInstall />
               <span className="text-[10.5px] text-faint">
-                CLI · macOS 13+ · the app wrapper is next
+                Repo checkout · macOS 13+ · the app wrapper is next
               </span>
             </div>
 
-            <p className="mt-4 flex items-start gap-2 text-[11.5px] leading-relaxed text-mauve">
-              <Icon name="terminal" className="mt-0.5 size-3.5 shrink-0" />
-              <span>
-                Prefer the terminal? Run{" "}
-                <span className="font-mono text-plum">npx boop</span>. It installs,
-                pairs, and starts syncing.
-              </span>
-            </p>
-
             <div className="mt-3">
               <CodeBlock
-                code={`# installs, pairs, and starts syncing
-npx boop
+                code={`# from the OpenBody repo
+pnpm helper install
+pnpm helper pair
+pnpm helper sync
 
 # check it any time
-npx boop status`}
+pnpm helper status`}
                 language="bash"
                 filename="Terminal"
                 wrap
@@ -118,7 +118,8 @@ npx boop status`}
 
             <p className="mt-3 flex items-start gap-2 text-[10.5px] leading-relaxed text-mauve">
               <Icon name="info" className="mt-0.5 size-3.5 shrink-0" />
-              The helper pairs with your strap directly. Nothing else to install.
+              Private beta: the Helper uses a demo collector until the BLE
+              collector ships. The raw-data boundary is already in place.
             </p>
 
             <div className="mt-5 flex flex-wrap items-center gap-2">

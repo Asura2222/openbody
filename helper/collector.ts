@@ -116,7 +116,7 @@ const WORKOUTS = [
  */
 export class MockCollector implements Collector {
   async pair(): Promise<string> {
-    return "Boop Strap";
+    return "OpenBody Strap";
   }
 
   async snapshot(): Promise<CollectorSnapshot> {

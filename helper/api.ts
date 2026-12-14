@@ -14,7 +14,7 @@ export interface IngestResult {
 }
 
 /**
- * POST a summary snapshot to the Boop app.
+ * POST a summary snapshot to the OpenBody app.
  *
  * Throws a readable error on network failure, timeout, or any non-2xx status.
  * The sync token is sent only in the Authorization header and is never logged.
@@ -23,7 +23,8 @@ export async function postSnapshot(
   config: HelperConfig,
   payload: CollectorSnapshot,
 ): Promise<IngestResult> {
-  const url = `${config.apiUrl.replace(/\/+$/, "")}/api/ingest`;
+  const base = safeApiUrl(config.apiUrl);
+  const url = `${base.replace(/\/+$/, "")}/api/ingest`;
 
   let response: Response;
   try {
@@ -42,7 +43,7 @@ export async function postSnapshot(
     });
   } catch (error) {
     throw new Error(
-      `Could not reach ${url}: ${describeFetchError(error)}\nIs the Boop app running at ${config.apiUrl}?`,
+      `Could not reach ${url}: ${describeFetchError(error)}\nIs the OpenBody app running at ${config.apiUrl}?`,
     );
   }
 
@@ -90,6 +91,29 @@ function describeFetchError(error: unknown): string {
   }
 
   return String(error);
+}
+
+/** Keep the helper from sending its sync token over plain HTTP to a remote host. */
+function safeApiUrl(value: string): string {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error(`Invalid API URL in the helper config: ${value}`);
+  }
+  if (url.username || url.password) {
+    throw new Error("The helper config API URL must not contain credentials.");
+  }
+  const local =
+    url.hostname === "localhost" ||
+    url.hostname === "127.0.0.1" ||
+    url.hostname === "[::1]";
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && local)) {
+    throw new Error(
+      "The helper config API URL must use HTTPS (HTTP is allowed only for localhost).",
+    );
+  }
+  return url.toString();
 }
 
 function errorName(error: unknown): string | null {

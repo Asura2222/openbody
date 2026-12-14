@@ -25,38 +25,56 @@ export interface LoadedConfig {
   path: string;
 }
 
-const CONFIG_DIR = path.join(os.homedir(), ".config", "boop");
+const CONFIG_DIR = path.join(os.homedir(), ".config", "openbody");
 const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
+const LEGACY_CONFIG_FILES = [
+  path.join(os.homedir(), ".config", "oop", "config.json"),
+  path.join(os.homedir(), ".config", "boop", "config.json"),
+];
 
 export const CONFIG_PATH = CONFIG_FILE;
+export const LEGACY_CONFIG_PATH = LEGACY_CONFIG_FILES[0];
 
 export function defaultConfig(): HelperConfig {
   return {
-    apiUrl: process.env.BOOP_API_URL ?? "http://localhost:3000",
-    token: process.env.BOOP_SYNC_TOKEN ?? "boop_dev_sync",
-    deviceName: "Boop Strap",
+    apiUrl: process.env.OPENBODY_API_URL ?? "http://localhost:3000",
+    token: process.env.OPENBODY_SYNC_TOKEN ?? "",
+    deviceName: "OpenBody Strap",
     pairedAt: null,
   };
 }
 
 export async function ensureConfigDir(): Promise<void> {
   await fs.mkdir(CONFIG_DIR, { recursive: true, mode: 0o700 });
+  await fs.chmod(CONFIG_DIR, 0o700).catch(() => undefined);
 }
 
 export async function loadConfig(): Promise<LoadedConfig> {
+  const primary = await readConfigAt(CONFIG_PATH);
+  if (primary) return primary;
+
+  // Read a pre-rename config once, so an existing helper keeps working.
+  // `install` then writes the same state to the new path.
+  for (const legacyPath of LEGACY_CONFIG_FILES) {
+    const legacy = await readConfigAt(legacyPath);
+    if (legacy) return legacy;
+  }
+
+  return { config: defaultConfig(), exists: false, path: CONFIG_PATH };
+}
+
+async function readConfigAt(file: string): Promise<LoadedConfig | null> {
   try {
-    const raw = await fs.readFile(CONFIG_PATH, "utf8");
-    return { config: normalize(JSON.parse(raw)), exists: true, path: CONFIG_PATH };
+    const raw = await fs.readFile(file, "utf8");
+    return { config: normalize(JSON.parse(raw)), exists: true, path: file };
   } catch (error) {
-    if (isNotFound(error)) {
-      return { config: defaultConfig(), exists: false, path: CONFIG_PATH };
-    }
+    if (isNotFound(error)) return null;
     if (error instanceof SyntaxError) {
       throw new Error(
-        `Config at ${CONFIG_PATH} is not valid JSON. Fix it, or delete it and run "pnpm helper install".`,
+        `Config at ${file} is not valid JSON. Fix it, or delete it and run "pnpm helper install".`,
       );
     }
-    throw new Error(`Could not read config at ${CONFIG_PATH}: ${message(error)}`);
+    throw new Error(`Could not read config at ${file}: ${message(error)}`);
   }
 }
 

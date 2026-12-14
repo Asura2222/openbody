@@ -33,7 +33,7 @@ export function CopyField({
       </div>
       <div className="mt-1.5 flex items-center gap-2 rounded-xl border border-line bg-surface-2 px-2.5 py-2">
         <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-plum">
-          {revealed ? value : "boop_sk_••••••••••••••••"}
+          {revealed ? value : "openbody_sk_••••••••••••••••"}
         </span>
         {masked ? (
           <button

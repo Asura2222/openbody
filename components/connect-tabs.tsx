@@ -43,7 +43,7 @@ Token → ${token}`,
       "Enable the connector in a chat, then ask: “Should I train hard today?”",
     ],
     code: (endpoint, token) => `Name
-Boop
+OpenBody
 
 Remote MCP server URL
 ${endpoint}
@@ -62,7 +62,7 @@ ${token}`,
     ],
     code: (endpoint, token) => `{
   "mcpServers": {
-    "boop": {
+    "openbody": {
       "url": "${endpoint}",
       "headers": {
         "Authorization": "Bearer ${token}"
@@ -80,7 +80,7 @@ ${token}`,
       "Run this in your terminal.",
       "Start a new Claude Code session and ask about your sleep.",
     ],
-    code: (endpoint, token) => `claude mcp add --transport http boop \\
+    code: (endpoint, token) => `claude mcp add --transport http openbody \\
   ${endpoint} \\
   --header "Authorization: Bearer ${token}"`,
   },
@@ -106,7 +106,7 @@ export function ConnectTabs({
             onClick={() => setActive(tab.id)}
             className={
               tab.id === active
-                ? "rounded-lg bg-plum px-2.5 py-1.5 text-[12px] font-semibold text-white"
+                ? "rounded-lg bg-plum px-2.5 py-1.5 text-[12px] font-semibold text-on-plum"
                 : "rounded-lg px-2.5 py-1.5 text-[12px] font-semibold text-mauve hover:bg-surface-2 hover:text-plum"
             }
           >

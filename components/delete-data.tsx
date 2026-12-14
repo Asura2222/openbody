@@ -13,7 +13,7 @@ export function DeleteData() {
   async function remove() {
     if (
       !window.confirm(
-        "Delete all synced summaries and tokens? Your Mac and your strap are untouched.",
+        "Delete all synced summaries? Your Mac, strap, and helper config are untouched.",
       )
     ) {
       return;
@@ -24,6 +24,8 @@ export function DeleteData() {
       if (!response.ok) throw new Error("delete_failed");
       setDone(true);
       router.refresh();
+    } catch {
+      setDone(false);
     } finally {
       setBusy(false);
     }
@@ -37,7 +39,7 @@ export function DeleteData() {
       onClick={() => void remove()}
       disabled={busy}
     >
-      {busy ? "Deleting…" : done ? "Deleted" : "Delete"}
+      {busy ? "Deleting…" : done ? "Deleted" : "Delete data"}
     </Button>
   );
 }

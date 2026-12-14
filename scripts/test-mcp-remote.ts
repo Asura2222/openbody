@@ -1,5 +1,5 @@
 /**
- * Remote MCP smoke test against the deployed Boop endpoint.
+ * Remote MCP smoke test against the deployed OpenBody endpoint.
  *
  * Run with:
  *   set -a; source .env.local; set +a; pnpm tsx scripts/test-mcp-remote.ts
@@ -7,11 +7,11 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
-const url = process.env.BOOP_MCP_URL;
-const token = process.env.BOOP_DEV_TOKEN;
+const url = process.env.OPENBODY_MCP_URL;
+const token = process.env.OPENBODY_DEV_TOKEN;
 
 if (!url || !token) {
-  throw new Error("BOOP_MCP_URL and BOOP_DEV_TOKEN are required.");
+  throw new Error("OPENBODY_MCP_URL and OPENBODY_DEV_TOKEN are required.");
 }
 
 const transport = new StreamableHTTPClientTransport(new URL(url), {
@@ -23,7 +23,7 @@ const transport = new StreamableHTTPClientTransport(new URL(url), {
 });
 
 const client = new Client({
-  name: "boop-remote-check",
+  name: "openbody-remote-check",
   version: "0.1.0",
 });
 

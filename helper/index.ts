@@ -56,14 +56,19 @@ async function install(): Promise<void> {
     // environment so a rotated token does not require a manual edit.
     await saveConfig({
       ...existing.config,
-      apiUrl: process.env.BOOP_API_URL ?? existing.config.apiUrl,
-      token: process.env.BOOP_SYNC_TOKEN ?? existing.config.token,
+      apiUrl: process.env.OPENBODY_API_URL ?? existing.config.apiUrl,
+      token: process.env.OPENBODY_SYNC_TOKEN ?? existing.config.token,
+      deviceName:
+        existing.config.deviceName === "Boop Strap" ||
+        existing.config.deviceName === "OOP Strap"
+          ? "OpenBody Strap"
+          : existing.config.deviceName,
     });
-    console.log("Boop Helper updated.");
+    console.log("OpenBody Helper updated.");
     console.log(`Config: ${CONFIG_PATH} (mode 0600)`);
   } else {
     await saveConfig(defaultConfig());
-    console.log("Boop Helper installed.");
+    console.log("OpenBody Helper installed.");
     console.log(`Config: ${CONFIG_PATH} (mode 0600)`);
   }
 
@@ -72,6 +77,14 @@ async function install(): Promise<void> {
   console.log("  1. Pair your strap:   pnpm helper pair");
   console.log("  2. Send a first sync: pnpm helper sync");
   console.log("  3. Keep it fresh:     pnpm helper start");
+
+  const installed = await loadConfig();
+  if (!installed.config.token) {
+    console.log("");
+    console.log(
+      "No sync token set. Export OPENBODY_SYNC_TOKEN before installing, then run `pnpm helper install` again.",
+    );
+  }
 }
 
 async function pair(): Promise<void> {
@@ -100,7 +113,7 @@ async function sync(): Promise<void> {
 async function status(): Promise<void> {
   const { config, exists, path } = await loadConfig();
 
-  console.log("Boop Helper");
+  console.log("OpenBody Helper");
   console.log(`Config: ${path}${exists ? "" : " (not found)"}`);
   console.log(`Device: ${config.deviceName}`);
   console.log(`API: ${config.apiUrl}`);
@@ -134,7 +147,7 @@ async function start(): Promise<void> {
     if (stopping) return;
     stopping = true;
     if (timer) clearInterval(timer);
-    console.log("\nStopped Boop Helper.");
+    console.log("\nStopped OpenBody Helper.");
     process.exit(0);
   };
 
@@ -194,21 +207,21 @@ function missingConfig(path: string): Error {
 }
 
 function usage(): void {
-  console.log("Boop Helper — the collector for your Boop Strap");
+  console.log("OpenBody Helper — the collector for your OpenBody Strap");
   console.log("");
   console.log("Usage:");
   console.log("  pnpm helper <command>");
   console.log("");
   console.log("Commands:");
-  console.log("  install  Write ~/.config/boop/config.json with safe defaults");
+  console.log("  install  Write ~/.config/openbody/config.json with safe defaults");
   console.log("  pair     Pair your strap");
-  console.log("  sync     Collect a snapshot and send it to the Boop app");
+  console.log("  sync     Collect a snapshot and send it to the OpenBody app");
   console.log("  status   Show config, pairing, and last sync");
   console.log("  start    Sync every 15 minutes until Ctrl+C");
   console.log("");
   console.log("Environment (read when the config is first created):");
-  console.log("  BOOP_API_URL     Boop app URL (default: http://localhost:3000)");
-  console.log("  BOOP_SYNC_TOKEN  Sync token (default: boop_dev_sync)");
+  console.log("  OPENBODY_API_URL     OpenBody app URL (default: http://localhost:3000)");
+  console.log("  OPENBODY_SYNC_TOKEN  Sync token (required; no default)");
 }
 
 function message(error: unknown): string {

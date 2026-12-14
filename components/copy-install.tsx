@@ -10,7 +10,7 @@ export function CopyInstall() {
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText("npx boop");
+      await navigator.clipboard.writeText("pnpm helper install");
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1600);
     } catch {
@@ -20,7 +20,7 @@ export function CopyInstall() {
 
   return (
     <Button variant="primary" size="md" onClick={() => void copy()}>
-      {copied ? "Install command copied" : "Copy install command"}
+      {copied ? "Command copied" : "Copy helper command"}
       <Icon name={copied ? "check" : "copy"} className="size-4" />
     </Button>
   );

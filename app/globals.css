@@ -1,23 +1,29 @@
 @import "tailwindcss";
 
+/* Theme is driven by data-theme on <html> so the picker can offer
+   System / Light / Dark instead of only following the OS. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme {
-  --color-cream: #faf6ec;
-  --color-surface: #fffdf9;
-  --color-surface-2: #f4ede6;
-  --color-surface-3: #ede3db;
-  --color-plum: #2e2430;
-  --color-mauve: #776b79;
-  --color-faint: #a397a3;
-  --color-line: #e8dad3;
-  --color-line-strong: #d8cac2;
-  --color-rose: #9a5b6b;
-  --color-rose-ink: #6e4444;
-  --color-rose-soft: #f6e3e1;
-  --color-blush: #f2d4cc;
-  --color-lavender: #8e6fb3;
-  --color-lavender-soft: #ede7f3;
-  --color-sage: #7fa08a;
-  --color-sage-soft: #ddebe1;
+  --color-cream: var(--openbody-cream);
+  --color-surface: var(--openbody-surface);
+  --color-surface-2: var(--openbody-surface-2);
+  --color-surface-3: var(--openbody-surface-3);
+  --color-plum: var(--openbody-plum);
+  --color-mauve: var(--openbody-mauve);
+  --color-faint: var(--openbody-faint);
+  --color-line: var(--openbody-line);
+  --color-line-strong: var(--openbody-line-strong);
+  --color-rose: var(--openbody-rose);
+  --color-rose-ink: var(--openbody-rose-ink);
+  --color-rose-soft: var(--openbody-rose-soft);
+  --color-blush: var(--openbody-blush);
+  --color-lavender: var(--openbody-lavender);
+  --color-lavender-soft: var(--openbody-lavender-soft);
+  --color-sage: var(--openbody-sage);
+  --color-sage-soft: var(--openbody-sage-soft);
+  --color-on-plum: var(--openbody-on-plum);
+  --color-on-rose: var(--openbody-on-rose);
   --font-display: "Fraunces", Georgia, serif;
   --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
@@ -26,6 +32,48 @@
 
 :root {
   color-scheme: light;
+  --openbody-cream: #faf6ec;
+  --openbody-surface: #fffdf9;
+  --openbody-surface-2: #f4ede6;
+  --openbody-surface-3: #ede3db;
+  --openbody-plum: #2e2430;
+  --openbody-mauve: #776b79;
+  --openbody-faint: #a397a3;
+  --openbody-line: #e8dad3;
+  --openbody-line-strong: #d8cac2;
+  --openbody-rose: #9a5b6b;
+  --openbody-rose-ink: #6e4444;
+  --openbody-rose-soft: #f6e3e1;
+  --openbody-blush: #f2d4cc;
+  --openbody-lavender: #8e6fb3;
+  --openbody-lavender-soft: #ede7f3;
+  --openbody-sage: #7fa08a;
+  --openbody-sage-soft: #ddebe1;
+  --openbody-on-plum: #fffdf9;
+  --openbody-on-rose: #fffdf9;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --openbody-cream: #141017;
+  --openbody-surface: #1c1620;
+  --openbody-surface-2: #241d29;
+  --openbody-surface-3: #2e2634;
+  --openbody-plum: #f3ece4;
+  --openbody-mauve: #b9abb9;
+  --openbody-faint: #948697;
+  --openbody-line: #332a38;
+  --openbody-line-strong: #463a4c;
+  --openbody-rose: #d99aa8;
+  --openbody-rose-ink: #f0bcc4;
+  --openbody-rose-soft: #3a262d;
+  --openbody-blush: #4d3039;
+  --openbody-lavender: #c2a8e6;
+  --openbody-lavender-soft: #2c2538;
+  --openbody-sage: #a5c9af;
+  --openbody-sage-soft: #24332a;
+  --openbody-on-plum: #1a121e;
+  --openbody-on-rose: #2a151c;
 }
 
 * {
@@ -47,7 +95,7 @@ body {
 }
 
 /* AffectUI free components theme bridge.
-   Their CSS variables map onto the Boop palette so the free set
+   Their CSS variables map onto the OpenBody palette so the free set
    does not introduce a second visual language. */
 :root {
   --aui-surface: var(--color-surface);
@@ -63,6 +111,15 @@ body {
   --aui-font: var(--font-sans);
   --aui-font-mono: var(--font-mono);
   --aui-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="dark"] {
+  --aui-focus: rgba(217, 154, 168, 0.5);
+}
+
+/* The free progress tracker has no dark rules of its own. */
+[data-theme="dark"] .ui-progress {
+  --ui-pg-track: rgba(255, 255, 255, 0.09);
 }
 
 ::selection {

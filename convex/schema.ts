@@ -13,11 +13,12 @@ export default defineSchema({
     timezone: v.string(),
     units: v.string(),
     createdAt: v.number(),
+    lastIngestAt: v.optional(v.number()),
   }).index("by_user", ["userId"]),
 
   connections: defineTable({
     userId: v.string(),
-    provider: v.literal("boop"),
+    provider: v.literal("openbody"),
     deviceName: v.string(),
     platform: v.string(),
     status: v.union(v.literal("active"), v.literal("paused"), v.literal("error")),

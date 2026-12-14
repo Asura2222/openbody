@@ -10,8 +10,8 @@ const base =
 
 const variants: Record<ButtonVariant, string> = {
   primary:
-    "bg-rose text-white shadow-[0_12px_28px_-14px_rgba(154,91,107,.65)] hover:bg-rose-ink",
-  secondary: "bg-plum text-white hover:bg-black",
+    "bg-rose text-on-rose shadow-[0_12px_28px_-14px_rgba(154,91,107,.65)] hover:bg-rose-ink",
+  secondary: "bg-plum text-on-plum hover:opacity-90",
   ghost: "border border-line bg-transparent text-plum hover:bg-surface-2",
   soft: "bg-rose-soft text-rose-ink hover:bg-blush",
 };

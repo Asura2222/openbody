@@ -1,9 +1,12 @@
+import { currentUser } from "@clerk/nextjs/server";
 import type { ReactNode } from "react";
 
 import { ProgressTracker } from "@/components/affect/progress-tracker";
 import { DeleteData } from "@/components/delete-data";
+import { LegalAcknowledgement } from "@/components/legal-acknowledgement";
 import { RefreshData } from "@/components/refresh-data";
 import { SectionHeading } from "@/components/section-heading";
+import { ThemePicker } from "@/components/theme-picker";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -13,6 +16,10 @@ export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
   const snapshot = await readSnapshot();
+  const user = await currentUser().catch(() => null);
+  const displayName = user?.fullName ?? user?.firstName ?? "OpenBody member";
+  const email =
+    user?.primaryEmailAddress?.emailAddress ?? "Local preview · no Clerk user";
   const lastSync = snapshot.freshness.lastSyncAt
     ? new Date(snapshot.freshness.lastSyncAt).toLocaleString("en-US", {
         month: "short",
@@ -21,6 +28,17 @@ export default async function SettingsPage() {
         minute: "2-digit",
       })
     : "Never";
+  const latestDay = snapshot.daily.at(-1)?.day;
+  const daysOld = latestDay
+    ? Math.max(
+        0,
+        Math.round(
+          (Date.now() - new Date(`${latestDay}T12:00:00Z`).getTime()) /
+            86_400_000,
+        ),
+      )
+    : null;
+  const stale = snapshot.daily.length === 0 || (daysOld ?? 0) > 2;
 
   return (
     <div className="px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
@@ -40,10 +58,24 @@ export default async function SettingsPage() {
               <Badge tone="lavender">Personal</Badge>
             </div>
             <div className="mt-3 divide-y divide-line">
-              <Row label="James Win" sub="james@boop.app" />
+              <Row label={displayName} sub={email} />
               <Row label="Timezone" sub={snapshot.timezone} />
-              <Row label="Units" sub="Metric" />
+              <Row label="Units" sub="Metric · fixed in the beta" />
             </div>
+          </Card>
+
+          <Card className="p-5">
+            <div className="flex items-center justify-between">
+              <h3 className="text-[15px] font-semibold tracking-[-0.02em]">
+                Appearance
+              </h3>
+              <Badge tone="lavender">Display</Badge>
+            </div>
+            <p className="mt-2 text-[11px] leading-relaxed text-mauve">
+              System follows this Mac’s light or dark setting. Pick one to
+              override it on this device.
+            </p>
+            <ThemePicker />
           </Card>
 
           <Card className="p-5">
@@ -51,8 +83,11 @@ export default async function SettingsPage() {
               <h3 className="text-[15px] font-semibold tracking-[-0.02em]">
                 Sync
               </h3>
-              <Badge tone="sage">
-                <span className="size-1.5 rounded-full bg-sage" /> Healthy
+              <Badge tone={stale ? "neutral" : "sage"}>
+                <span
+                  className={`size-1.5 rounded-full ${stale ? "bg-faint" : "bg-sage"}`}
+                />
+                {stale ? "Data is old" : "Healthy"}
               </Badge>
             </div>
             <div className="mt-3 divide-y divide-line">
@@ -64,8 +99,12 @@ export default async function SettingsPage() {
               />
               <Row
                 label="Source"
-                sub="Boop Helper on your Mac · local SQLite"
-                badge="Boop"
+                sub={
+                  stale
+                    ? `Imported history · latest day ${latestDay ?? "unknown"}`
+                    : "OpenBody Helper · demo collector"
+                }
+                badge={stale ? "Beta" : "OpenBody"}
               />
             </div>
           </Card>
@@ -104,6 +143,32 @@ export default async function SettingsPage() {
           <Card className="p-5">
             <div className="flex items-center justify-between">
               <h3 className="text-[15px] font-semibold tracking-[-0.02em]">
+                Legal & safety
+              </h3>
+              <Badge tone="rose">Read this</Badge>
+            </div>
+            <LegalAcknowledgement />
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <a
+                href="/legal/terms"
+                target="_blank"
+                className={buttonClass({ variant: "ghost", size: "sm" })}
+              >
+                Terms
+              </a>
+              <a
+                href="/legal/privacy"
+                target="_blank"
+                className={buttonClass({ variant: "ghost", size: "sm" })}
+              >
+                Privacy
+              </a>
+            </div>
+          </Card>
+
+          <Card className="p-5">
+            <div className="flex items-center justify-between">
+              <h3 className="text-[15px] font-semibold tracking-[-0.02em]">
                 Access
               </h3>
               <Badge>Personal</Badge>
@@ -133,6 +198,32 @@ export default async function SettingsPage() {
             </div>
             <div className="mt-3 divide-y divide-line">
               <Row
+                label="Creator"
+                sub="James Win · jameswin.capital"
+                action={
+                  <a
+                    href="/about"
+                    className={buttonClass({ variant: "ghost", size: "sm" })}
+                  >
+                    About
+                  </a>
+                }
+              />
+              <Row
+                label="James also builds"
+                sub="TalentOS · a multiplayer AI workspace"
+                action={
+                  <a
+                    href="https://talentos.so"
+                    target="_blank"
+                    rel="noreferrer"
+                    className={buttonClass({ variant: "ghost", size: "sm" })}
+                  >
+                    Visit
+                  </a>
+                }
+              />
+              <Row
                 label="License"
                 sub="AGPL-3.0 · private beta"
                 action={
@@ -148,7 +239,7 @@ export default async function SettingsPage() {
               />
               <Row
                 label="Works with Whoop 4.0/5.0 straps. Not affiliated."
-                sub="Boop pairs with your own device."
+                sub="OpenBody pairs with your own device."
               />
             </div>
           </Card>
@@ -157,16 +248,12 @@ export default async function SettingsPage() {
 
       <div className="mt-3">
         <ProgressTracker
+          className="!max-w-none"
           title="Setup"
           steps={[
             {
               id: "helper",
-              label: "Install the Boop Helper",
-              done: snapshot.daily.length > 0,
-            },
-            {
-              id: "pair",
-              label: "Pair your strap",
+              label: "Sync a first day from the Helper",
               done: snapshot.daily.length > 0,
             },
             {
