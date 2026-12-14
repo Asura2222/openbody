@@ -28,6 +28,12 @@ export function isAllowedEmail(email: string | null | undefined): boolean {
  * health data just because a Clerk session exists.
  */
 export async function getAllowedUser() {
+  if (
+    process.env.NODE_ENV !== "production" &&
+    process.env.OPENBODY_DEV_UNLOCK === "1"
+  ) {
+    return { id: "dev-local" };
+  }
   try {
     const { userId } = await auth();
     if (!userId) return null;
