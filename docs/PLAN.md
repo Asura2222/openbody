@@ -1,11 +1,16 @@
-# Boop — Whoop → MCP health router (working plan)
+# Boop — wearable → MCP health router (working plan)
 
-Status: plan only, nothing scaffolded yet. Working name **Boop** (pick a real brand later).
+Status: plan only, nothing scaffolded yet. Working name **Boop**.
 Date: 2026-12-13.
+
+> **Architecture update (2026-12-13):** the product is all-in-one. The **Boop Helper** is the
+> collector (BLE + local SQLite); users never install another app. The reference-collector sections
+> below are historical research, not the product path. The helper may reuse open-source BLE
+> protocol packages under their licenses; required notices live in `NOTICE`.
 
 ## 1. One-liner
 
-**Connect your Whoop without a subscription. We turn it into a private, read-only MCP link any
+**Connect your strap without a subscription. We turn it into a private, read-only MCP link any
 AI can use.**
 
 Not a Whoop clone. Not a dashboard that traps data. A **data router**: your strap → your local
@@ -217,13 +222,13 @@ layout: `mockups/index.html`.
 
 ## 10. Design direction
 
-- **Feel:** calm, premium, health-tech. Large numerals, generous whitespace, soft cards, one
-  accent. Think Oura/Bevel polish, not a Whoop clone.
-- **Palette:** warm off-white `#F7F5F0` / ink `#111214` in light; deep navy `#0B0E14` / bone
-  `#F2EFE8` in dark; accent electric blue `#3D6BFF` or coral `#FF6B4A` (pick one). Avoid Whoop's
+- **Feel:** warm healthcare, not clinical tech. Calm, premium, human. Cream surfaces, dusty rose
+  accents, serif display, generous whitespace. A boutique clinic, not a wearable dashboard.
+- **Palette:** soft shell cream `#FAF6EC`, surface `#FFFDF9`, deep plum ink `#2E2430`, dusty rose
+  `#9A5B6B` (primary), lavender `#8E6FB3` (secondary), sage `#7FA08A` (success). Avoid Whoop's
   black/neon-green ring and their exact dashboard layout.
-- **Type:** a geometric sans for display (e.g. Geist, Instrument Sans) + mono for labels/numbers
-  (Geist Mono). Tabular numerals.
+- **Type:** **Fraunces** for display, **Instrument Sans** for UI, **IBM Plex Mono** for labels and
+  code. Tabular numerals.
 - **Shape:** 20–28px radii on cards, 12px on inputs, pill buttons. Subtle borders, almost no shadow.
 - **Motion:** count-up numbers, chart draw-in, progress ticks; respect `prefers-reduced-motion`.
 - **Signature element:** a soft gradient "orb" on Today that encodes recovery (not a copy of

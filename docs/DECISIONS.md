@@ -8,5 +8,5 @@ Status: pending.
 4. Audience — personal/beta (recommended) or public.
 5. Billing — plan page only (recommended) or Stripe.
 6. MCP auth — bearer token first (recommended), OAuth later.
-7. Data source — macOS Noop only (recommended) or also CSV/SQLite + iPhone Shortcut.
+7. Data source — macOS Boop Helper only (recommended) or also CSV upload.
 8. Accent — electric blue or coral.
