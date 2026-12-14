@@ -1,6 +1,6 @@
 # OpenBody build status
 
-Date: 2026-12-13 · Private beta: **working end to end and deployed**
+Date: 2026-12-14 · Private beta: **working end to end and deployed**
 
 ## Deployed
 
@@ -77,6 +77,7 @@ simulation, not the shipping collector. The app labels old data and does not pre
 | Landing / onboarding | Helper flow, copy command, live sync status; no fake download |
 | Today | Data-backed readiness, adaptive vitals, 14-day chart with real gaps, all-metrics drawer |
 | Daily Digest | `/digest`: newsletter-style summary, recommendations, food ideas, precautions, evidence |
+| About | `/about`: creator page for James Win, jameswin.capital, TalentOS, and the open-source principles |
 | Metric pages | 12 routes: readiness, sleep, heart-rate, stress, resilience, hrv, respiratory, spo2, skin-temp, strain, steps, calories |
 | Connect AI | Endpoint/token, real test connection, ChatGPT / Claude / Cursor / Claude Code setup, **prompt library folded in from Feed** |
 | Feed | Redirects to `/connect#prompts`; no longer a separate tab |
@@ -126,3 +127,5 @@ Mobile checked at **390 px** with CDP device emulation and desktop at **1280 px*
 4. **Legacy cleanup** — old `boop`/`oop` Vercel aliases, Convex projects and Clerk apps can be
    removed once the new OpenBody links are confirmed.
 5. **iOS shell** — the helper is a CLI today; a signed menu-bar/app wrapper is next.
+6. **Repo hosting** — this checkout has no Git remote, and the local GitHub CLI token is
+   invalid. The code is committed locally; add a remote and push when GitHub auth is fixed.
