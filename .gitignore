@@ -1,0 +1,8 @@
+node_modules/
+.next/
+.env
+.env.local
+.convex/
+dist/
+.DS_Store
+*.log
