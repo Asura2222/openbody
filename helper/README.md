@@ -1,0 +1,139 @@
+# Boop Helper
+
+The Mac collector for Boop. The helper pairs with your strap, collects on your Mac, and sends daily
+summaries to the Boop app so your AI can read them through the private MCP link. Only summaries are
+uploaded.
+
+This first slice ships a mock collector. The CLI, config, and ingest contract are real, so the BLE
+collector can replace the mock without changing how you run the helper.
+
+## Requirements
+
+- macOS
+- Node.js 22 or newer
+- pnpm
+- A checkout of the Boop repo
+- The Boop web app running, unless `BOOP_API_URL` points somewhere else
+
+Run every command from the repo root.
+
+## Quick start
+
+```bash
+pnpm helper install   # create ~/.config/boop/config.json (mode 0600)
+pnpm helper pair      # pair your strap
+pnpm helper sync      # send the first 14-day snapshot
+pnpm helper status    # show config, pairing, and last sync
+pnpm helper start     # sync every 15 minutes; Ctrl+C to stop
+```
+
+`pnpm helper` with no command prints the same list.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `install` | Creates `~/.config/boop/config.json` with safe defaults and mode `0600`. If the file already exists, its values are kept and the file is rewritten with secure permissions. |
+| `pair` | Runs mock discovery for this slice, stores `pairedAt` and the device name, and prints `Paired with Boop Strap`. |
+| `sync` | Reads the config, collects a snapshot, POSTs it to the Boop app, and prints `{"inserted":{"daily":…,"sleep":…,"workouts":…}}`. Exits non-zero on network or HTTP errors. |
+| `status` | Prints the config path, device, API URL, redacted token, pairing state, and last sync. It never calls the API and never prints the full token. |
+| `start` | Syncs once immediately, then every 15 minutes. Prints one line per run and keeps going after a failed run. Press Ctrl+C to stop. |
+
+## Configuration
+
+Config lives at `~/.config/boop/config.json`, is written atomically, and is always mode `0600`.
+
+```json
+{
+  "apiUrl": "http://localhost:3000",
+  "token": "boop_dev_sync",
+  "deviceName": "Boop Strap",
+  "pairedAt": null
+}
+```
+
+After a successful sync, the helper also stores `lastSync` with the timestamp and inserted counts.
+`status` shows it when present.
+
+### Environment variables
+
+| Variable | Default | Used for |
+| --- | --- | --- |
+| `BOOP_API_URL` | `http://localhost:3000` | Base URL of the Boop web app. |
+| `BOOP_SYNC_TOKEN` | `boop_dev_sync` | Bearer token for `POST /api/ingest`. |
+
+Environment variables are read when the config is first created. To change them later, edit the
+config file, or delete it and run `install` again. `status` only ever shows a redacted token.
+
+`pair`, `sync`, and `start` exit with a readable error if the config is missing:
+
+```text
+No config found at /Users/you/.config/boop/config.json.
+Run "pnpm helper install" first.
+```
+
+## What syncs
+
+Each snapshot contains:
+
+- 14 days of daily metrics (`DailyMetric` from `lib/types.ts`)
+- 14 sleep sessions (`SleepSession`)
+- 3 workouts (`Workout`)
+
+Only summaries leave the Mac. The mock collector uses fixed two-week patterns rather than random
+values, so running `sync` twice produces the same payload. The server upserts daily rows by `day`,
+sleep sessions by `id`, and workouts by `id`, which makes repeat syncs idempotent.
+
+### Ingest contract
+
+```text
+POST {apiUrl}/api/ingest
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{ "daily": [...], "sleep": [...], "workouts": [...] }
+```
+
+Requests time out after 15 seconds. A non-2xx response is a failed sync and exits non-zero. A `401`
+means the token in the config does not match the app's `BOOP_SYNC_TOKEN`.
+
+## Collector interface
+
+`helper/collector.ts` defines the seam between the CLI and the data source:
+
+```ts
+export interface Collector {
+  pair(): Promise<string>;
+  snapshot(): Promise<{
+    daily: DailyMetric[];
+    sleep: SleepSession[];
+    workouts: Workout[];
+  }>;
+}
+```
+
+`MockCollector` implements this interface for the first slice. The BLE collector will implement the
+same interface; `helper/index.ts` creates the collector once, and the commands stay unchanged. No
+other collector app is needed — the helper is Boop.
+
+## Development
+
+```bash
+pnpm exec tsc --noEmit                  # typecheck the repo
+pnpm tsx helper/index.ts status         # run without the package script
+```
+
+The helper is a separate Node process. It does not import Next.js server code; it imports only
+types from `lib/types.ts`, and only with `import type`.
+
+## Troubleshooting
+
+- **`Could not reach http://localhost:3000/api/ingest`** — start the app with `pnpm dev`, or set
+  `BOOP_API_URL` to the right base URL.
+- **`HTTP 401`** — the token in `~/.config/boop/config.json` does not match the app. Update the
+  config or reinstall with `BOOP_SYNC_TOKEN` set.
+- **`Config at … is not valid JSON`** — fix the file, or delete it and run `pnpm helper install`.
+- **Check permissions** — `ls -l ~/.config/boop/config.json` should show `-rw-------`.
+- **Start over** — `rm ~/.config/boop/config.json && pnpm helper install`.
+
+`sync` and `start` never print the token or the payload values.
