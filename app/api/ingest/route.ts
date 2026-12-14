@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { tokenMatches } from "@/lib/authz";
 import { mergeSnapshot } from "@/lib/store";
+import { resolveSyncToken } from "@/lib/user-tokens";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -63,11 +63,11 @@ const ingestSchema = z.object({
 const MAX_BODY_BYTES = 1_000_000;
 
 export async function POST(request: Request) {
-  const expected = process.env.OPENBODY_SYNC_TOKEN ?? "";
   const header = request.headers.get("authorization") ?? "";
   const token = header.replace(/^Bearer\s+/i, "").trim();
+  const userId = resolveSyncToken(token);
 
-  if (!tokenMatches(token, expected)) {
+  if (!userId) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
 
@@ -87,7 +87,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { inserted } = await mergeSnapshot(parsed.data);
+    const { inserted } = await mergeSnapshot(parsed.data, userId);
     return Response.json(
       { ok: true, inserted },
       { headers: { "cache-control": "no-store" } },

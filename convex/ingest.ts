@@ -1,8 +1,6 @@
 import { mutation } from "./_generated/server";
 import { v } from "convex/values";
 
-import { SINGLE_USER_ID } from "./lib";
-
 type Row = Record<string, unknown>;
 
 function num(value: unknown): number | null {
@@ -22,13 +20,16 @@ function level(value: unknown): "low" | "moderate" | "high" | null {
 export const upsert = mutation({
   args: {
     token: v.string(),
+    userId: v.string(),
     payload: v.any(),
   },
   handler: async (ctx, args) => {
-    const expected = process.env.OPENBODY_SYNC_TOKEN;
+    const expected = process.env.OPENBODY_READ_TOKEN;
     if (!expected || args.token !== expected) {
       throw new Error("unauthorized");
     }
+    const userId = args.userId;
+    if (!userId || userId.length > 120) throw new Error("invalid_user");
 
     const payload = (args.payload ?? {}) as {
       daily?: Row[];
@@ -51,7 +52,7 @@ export const upsert = mutation({
 
     const profile = await ctx.db
       .query("profiles")
-      .withIndex("by_user", (q) => q.eq("userId", SINGLE_USER_ID))
+      .withIndex("by_user", (q) => q.eq("userId", userId))
       .unique();
     if (profile?.lastIngestAt && now - profile.lastIngestAt < 30_000) {
       throw new Error("rate_limited");
@@ -63,7 +64,7 @@ export const upsert = mutation({
       });
     } else {
       await ctx.db.insert("profiles", {
-        userId: SINGLE_USER_ID,
+        userId: userId,
         timezone: payload.timezone ?? "UTC",
         units: "metric",
         createdAt: now,
@@ -75,7 +76,7 @@ export const upsert = mutation({
       const day = str(row.day);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
       const doc = {
-        userId: SINGLE_USER_ID,
+        userId: userId,
         day,
         source: "openbody",
         recovery: num(row.recovery),
@@ -97,7 +98,7 @@ export const upsert = mutation({
       const existing = await ctx.db
         .query("dailyMetrics")
         .withIndex("by_user_day", (q) =>
-          q.eq("userId", SINGLE_USER_ID).eq("day", day),
+          q.eq("userId", userId).eq("day", day),
         )
         .unique();
       if (existing) await ctx.db.patch(existing._id, doc);
@@ -110,7 +111,7 @@ export const upsert = mutation({
       const night = str(row.night);
       if (!externalId || externalId.length > 120 || !night) continue;
       const doc = {
-        userId: SINGLE_USER_ID,
+        userId: userId,
         externalId,
         night,
         start: str(row.start),
@@ -128,7 +129,7 @@ export const upsert = mutation({
       const existing = await ctx.db
         .query("sleepSessions")
         .withIndex("by_user_night", (q) =>
-          q.eq("userId", SINGLE_USER_ID).eq("night", night),
+          q.eq("userId", userId).eq("night", night),
         )
         .unique();
       if (existing) await ctx.db.patch(existing._id, doc);
@@ -141,7 +142,7 @@ export const upsert = mutation({
       const start = str(row.start);
       if (!externalId || externalId.length > 120 || !start) continue;
       const doc = {
-        userId: SINGLE_USER_ID,
+        userId: userId,
         externalId,
         sport: str(row.sport).slice(0, 80),
         start,
@@ -156,7 +157,7 @@ export const upsert = mutation({
       const existing = await ctx.db
         .query("workouts")
         .withIndex("by_user_start", (q) =>
-          q.eq("userId", SINGLE_USER_ID).eq("start", start),
+          q.eq("userId", userId).eq("start", start),
         )
         .first();
       if (existing) await ctx.db.patch(existing._id, doc);

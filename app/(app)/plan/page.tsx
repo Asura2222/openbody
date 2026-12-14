@@ -3,12 +3,14 @@ import { SectionHeading } from "@/components/section-heading";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { readSnapshot } from "@/lib/store";
+import { getCurrentUserId } from "@/lib/current-user";
+import { emptySnapshot, readSnapshotForUser } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
 export default async function PlanPage() {
-  const snapshot = await readSnapshot();
+  const userId = await getCurrentUserId();
+  const snapshot = userId ? await readSnapshotForUser(userId) : emptySnapshot();
   const lastSync = snapshot.freshness.lastSyncAt
     ? new Date(snapshot.freshness.lastSyncAt).toLocaleString("en-US", {
         month: "short",
@@ -17,7 +19,8 @@ export default async function PlanPage() {
         minute: "2-digit",
       })
     : "Never";
-  const stale = snapshot.freshness.stale || snapshot.daily.length === 0;
+  const hasData = snapshot.daily.length > 0;
+  const stale = snapshot.freshness.stale || !hasData;
 
   return (
     <div className="px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
@@ -126,12 +129,12 @@ export default async function PlanPage() {
             <span
               className={`size-1.5 rounded-full ${stale ? "bg-faint" : "bg-sage"}`}
             />
-            {stale ? "Data is old" : "Live"}
+            {!hasData ? "No data yet" : stale ? "Data is old" : "Live"}
           </Badge>
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           {[
-            ["Source", stale ? "Imported history" : "Helper · demo collector"],
+            ["Source", !hasData ? "Not connected" : stale ? "Imported history" : "Helper · demo collector"],
             ["Last sync", lastSync],
             ["History", `${snapshot.daily.length} days`],
           ].map(([label, value]) => (

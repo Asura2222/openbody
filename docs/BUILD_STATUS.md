@@ -11,14 +11,16 @@ Date: 2026-12-14 · Private beta: **working end to end and deployed**
 - **Clerk app:** `OpenBody` (development instance, issuer
   `https://relaxing-dragon-8336.clerk.accounts.dev`)
 - **Data path:** Mac helper → `POST /api/ingest` on Vercel → Convex → dashboard, digest, and MCP.
-- **Privacy:** the dashboard is behind Clerk; `/api/mcp` and `/api/ingest` stay on their bearer
-  tokens so ChatGPT/Claude and the Helper can reach them.
+- **Privacy:** the dashboard is behind Clerk and each account has its own Convex namespace;
+  `/api/mcp` and `/api/ingest` use per-account signed tokens so ChatGPT/Claude and the Helper
+  only reach that account's data.
 
 ## Security and limits
 
-- **Clerk is invite-only.** Sign-up allowlist contains only the owner email
-  (`win@talentos.so`); disposable email domains are blocked. Allowed origins are the
-  OpenBody production URL, the project URL, the legacy URL, and localhost.
+- **Clerk sign-up is public and self-serve.** Disposable email domains are blocked and
+  allowed origins are restricted. The Clerk development instance caps accounts at 100;
+  move to a production Clerk instance for more. The waitlist is separately hard-capped at
+  1,000.
 - **Convex usage limits** pause the deployment before the free tier can be exceeded:
   400k function calls/month, 25k/day, 1 GB database I/O, 1 GB data egress, and
   1 GB-hour query/mutation compute.
@@ -28,8 +30,10 @@ Date: 2026-12-14 · Private beta: **working end to end and deployed**
   `no-store` responses.
 - **Waitlist:** hard cap of 1,000 rows, duplicate-safe, honeypot field, and a
   5 requests/hour/IP limit in `/api/waitlist`.
-- **Dashboard APIs:** `/api/status`, `/api/export`, and `/api/delete` require a signed-in,
-  allowlisted Clerk user. Delete also requires a same-origin request.
+- **Dashboard APIs:** `/api/status`, `/api/export`, and `/api/delete` require a signed-in
+  Clerk user and act only on that user's namespace. Delete also requires a same-origin request.
+- **Per-user tokens:** sync and MCP tokens are HMAC-signed per Clerk user id; the legacy
+  env tokens map to the owner namespace (`james`) for the existing Helper and scripts.
 - **Fail closed:** if a token env var is missing, the API rejects every request rather than
   falling back to a shared default.
 - **Headers:** `nosniff`, `DENY` framing, strict referrer policy, and a restrictive
@@ -77,7 +81,7 @@ simulation, not the shipping collector. The app labels old data and does not pre
 | Surface | State |
 | --- | --- |
 | Landing | `/` public: friendly hero, private-path explainer, creator links, first-1,000 waitlist |
-| Waitlist | Convex-capped at 1,000, duplicate-safe, honeypot + 5/hour/IP rate limit |
+| Waitlist | Convex-capped at 1,000, duplicate-safe, honeypot + 5/hour/IP rate limit; public count shown on landing |
 | Onboarding | Helper flow, copy command, live sync status; no fake download |
 | Today | `/app`: data-backed readiness, adaptive vitals, 14-day chart with real gaps, all-metrics drawer |
 | Daily Digest | `/digest`: newsletter-style summary, recommendations, food ideas, precautions, evidence |
@@ -89,7 +93,7 @@ simulation, not the shipping collector. The app labels old data and does not pre
 | Settings | Real Clerk identity, theme picker, last sync, JSON export, delete, legal acknowledgement |
 | MCP | 5 read-only tools, bearer auth, 14/14 local checks, remote client test |
 | Mac helper | install, pair, sync, status, start (15-minute loop), token-safe config, legacy config migration |
-| Auth | New Clerk app, ClerkProvider + middleware, `/sign-in`, `/sign-up`, legal checkbox gate |
+| Auth | New Clerk app, public self-serve sign-up, ClerkProvider + middleware, legal checkbox gate, per-user data + tokens |
 | Theme | System / Light / Dark, system default, pre-paint theme script |
 | SEO / sharing | OG image `public/og.png`, 512 icon, Apple icon, favicon, manifest, robots, sitemap, JSON-LD, canonical and Twitter metadata |
 | Quotes | Daily rotation on Today from a curated, sourced list |

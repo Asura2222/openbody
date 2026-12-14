@@ -14,10 +14,16 @@ type Stats = {
 
 type State = "idle" | "submitting" | "joined" | "existing" | "full" | "error";
 
-export function WaitlistForm({ compact = false }: { compact?: boolean }) {
+export function WaitlistForm({
+  compact = false,
+  initialStats = null,
+}: {
+  compact?: boolean;
+  initialStats?: Stats | null;
+}) {
   const [email, setEmail] = useState("");
   const [website, setWebsite] = useState("");
-  const [stats, setStats] = useState<Stats | null>(null);
+  const [stats, setStats] = useState<Stats | null>(initialStats);
   const [state, setState] = useState<State>("idle");
   const [message, setMessage] = useState("");
 

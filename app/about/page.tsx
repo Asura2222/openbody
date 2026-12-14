@@ -209,8 +209,8 @@ export default function AboutPage() {
             <Card className="p-4">
               <Badge tone="sage">Private beta</Badge>
               <p className="mt-2 text-[10.5px] leading-relaxed text-mauve">
-                OpenBody is invite-only while the data link is tested. The
-                dashboard is gated; the MCP endpoint is read-only and tokenized.
+                OpenBody is in private beta. Accounts are self-serve, each
+                account has its own data namespace, and the MCP endpoint is read-only and tokenized.
               </p>
             </Card>
 

@@ -5,8 +5,7 @@ import type { DailyMetric, SleepSession, Snapshot, Workout } from "./types";
 
 const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
 const client = convexUrl ? new ConvexHttpClient(convexUrl) : null;
-const readToken = process.env.OPENBODY_READ_TOKEN ?? "";
-const syncToken = process.env.OPENBODY_SYNC_TOKEN ?? "";
+const adminToken = process.env.OPENBODY_READ_TOKEN ?? "";
 
 export interface SnapshotInput {
   daily?: DailyMetric[];
@@ -32,11 +31,14 @@ export function emptySnapshot(): Snapshot {
   };
 }
 
-export async function readSnapshot(): Promise<Snapshot> {
-  if (!client) return emptySnapshot();
+export async function readSnapshotForUser(
+  userId: string,
+): Promise<Snapshot> {
+  if (!client || !userId || !adminToken) return emptySnapshot();
   try {
     const snapshot = await client.query(api.metrics.snapshot, {
-      token: readToken,
+      token: adminToken,
+      userId,
       days: 400,
     });
     return snapshot as Snapshot;
@@ -45,7 +47,10 @@ export async function readSnapshot(): Promise<Snapshot> {
   }
 }
 
-export async function mergeSnapshot(input: SnapshotInput): Promise<{
+export async function mergeSnapshot(
+  input: SnapshotInput,
+  userId: string,
+): Promise<{
   snapshot: Snapshot;
   inserted: { daily: number; sleep: number; workouts: number };
 }> {
@@ -54,22 +59,21 @@ export async function mergeSnapshot(input: SnapshotInput): Promise<{
   }
 
   const result = await client.mutation(api.ingest.upsert, {
-    token: syncToken,
+    token: adminToken,
+    userId,
     payload: input,
   });
 
   return {
-    snapshot: await readSnapshot(),
+    snapshot: await readSnapshotForUser(userId),
     inserted: result.inserted,
   };
 }
 
-export async function clearSnapshot(): Promise<void> {
-  if (!client) return;
-  await client.mutation(api.metrics.clear, { token: readToken });
-}
-
-export async function getFreshness(): Promise<Snapshot["freshness"]> {
-  const snapshot = await readSnapshot();
-  return snapshot.freshness;
+export async function clearSnapshot(userId: string): Promise<void> {
+  if (!client || !userId) return;
+  await client.mutation(api.metrics.clear, {
+    token: adminToken,
+    userId,
+  });
 }

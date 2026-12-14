@@ -278,15 +278,15 @@ if (!WRITE) {
 
 const url = process.env.NEXT_PUBLIC_CONVEX_URL;
 const readToken = process.env.OPENBODY_READ_TOKEN;
-const syncToken = process.env.OPENBODY_SYNC_TOKEN;
-if (!url || !readToken || !syncToken) {
-  throw new Error("NEXT_PUBLIC_CONVEX_URL, OPENBODY_READ_TOKEN and OPENBODY_SYNC_TOKEN are required.");
+if (!url || !readToken) {
+  throw new Error("NEXT_PUBLIC_CONVEX_URL and OPENBODY_READ_TOKEN are required.");
 }
 
 const client = new ConvexHttpClient(url);
-await client.mutation(api.metrics.clear, { token: readToken });
+await client.mutation(api.metrics.clear, { token: readToken, userId: "james" });
 const result = await client.mutation(api.ingest.upsert, {
-  token: syncToken,
+  token: readToken,
+  userId: "james",
   payload,
 });
 

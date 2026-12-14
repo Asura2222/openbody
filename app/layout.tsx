@@ -50,7 +50,7 @@ export const metadata: Metadata = {
         url: "/og.png",
         width: 1200,
         height: 630,
-        alt: "OpenBody — Ask your AI about your body. Connect your wearable once; raw data stays on your Mac.",
+        alt: "OpenBody — Ask your AI about your body. The open-source alternative to a Whoop subscription.",
       },
     ],
   },

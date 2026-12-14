@@ -10,12 +10,14 @@ import { ThemePicker } from "@/components/theme-picker";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { readSnapshot } from "@/lib/store";
+import { getCurrentUserId } from "@/lib/current-user";
+import { emptySnapshot, readSnapshotForUser } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
-  const snapshot = await readSnapshot();
+  const userId = await getCurrentUserId();
+  const snapshot = userId ? await readSnapshotForUser(userId) : emptySnapshot();
   const user = await currentUser().catch(() => null);
   const displayName = user?.fullName ?? user?.firstName ?? "OpenBody member";
   const email =
@@ -38,7 +40,8 @@ export default async function SettingsPage() {
         ),
       )
     : null;
-  const stale = snapshot.daily.length === 0 || (daysOld ?? 0) > 2;
+  const hasData = snapshot.daily.length > 0;
+  const stale = !hasData || (daysOld ?? 0) > 2;
 
   return (
     <div className="px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
@@ -87,7 +90,7 @@ export default async function SettingsPage() {
                 <span
                   className={`size-1.5 rounded-full ${stale ? "bg-faint" : "bg-sage"}`}
                 />
-                {stale ? "Data is old" : "Healthy"}
+                {!hasData ? "No data yet" : stale ? "Data is old" : "Healthy"}
               </Badge>
             </div>
             <div className="mt-3 divide-y divide-line">
@@ -100,9 +103,11 @@ export default async function SettingsPage() {
               <Row
                 label="Source"
                 sub={
-                  stale
-                    ? `Imported history · latest day ${latestDay ?? "unknown"}`
-                    : "OpenBody Helper · demo collector"
+                  !hasData
+                    ? "No sync yet · install the Helper"
+                    : stale
+                      ? `Imported history · latest day ${latestDay ?? "unknown"}`
+                      : "OpenBody Helper · demo collector"
                 }
                 badge={stale ? "Beta" : "OpenBody"}
               />

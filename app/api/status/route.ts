@@ -1,16 +1,16 @@
-import { getAllowedUser } from "@/lib/authz";
-import { readSnapshot } from "@/lib/store";
+import { getCurrentUserId } from "@/lib/current-user";
+import { readSnapshotForUser } from "@/lib/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const user = await getAllowedUser().catch(() => null);
-  if (!user) {
+  const userId = await getCurrentUserId();
+  if (!userId) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  const snapshot = await readSnapshot();
+  const snapshot = await readSnapshotForUser(userId);
   return Response.json(
     {
       lastSyncAt: snapshot.freshness.lastSyncAt,

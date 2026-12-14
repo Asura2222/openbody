@@ -1,15 +1,15 @@
-import { tokenMatches } from "@/lib/authz";
-import { readSnapshot } from "@/lib/store";
+import { readSnapshotForUser } from "@/lib/store";
+import { resolveMcpToken } from "@/lib/user-tokens";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const expected = process.env.OPENBODY_DEV_TOKEN ?? "";
   const header = request.headers.get("authorization") ?? "";
   const token = header.replace(/^Bearer\s+/i, "").trim();
+  const userId = resolveMcpToken(token);
 
-  if (!tokenMatches(token, expected)) {
+  if (!userId) {
     return Response.json(
       { ok: false, error: "unauthorized" },
       {
@@ -20,7 +20,7 @@ export async function GET(request: Request) {
   }
 
   const started = performance.now();
-  const snapshot = await readSnapshot();
+  const snapshot = await readSnapshotForUser(userId);
   return Response.json(
     {
       ok: true,

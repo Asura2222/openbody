@@ -1,8 +1,6 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 
-import { SINGLE_USER_ID } from "./lib";
-
 function assertRead(token: string) {
   const expected = process.env.OPENBODY_READ_TOKEN;
   if (!expected || token !== expected) {
@@ -103,33 +101,36 @@ function mapWorkout(doc: {
 export const snapshot = query({
   args: {
     token: v.string(),
+    userId: v.string(),
     days: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     assertRead(args.token);
+    if (!args.userId || args.userId.length > 120) throw new Error("invalid_user");
+    const userId = args.userId;
     const limit = Math.min(Math.max(Math.floor(args.days ?? 400), 1), 400);
 
     const dailyDocs = await ctx.db
       .query("dailyMetrics")
-      .withIndex("by_user_day", (q) => q.eq("userId", SINGLE_USER_ID))
+      .withIndex("by_user_day", (q) => q.eq("userId", userId))
       .order("desc")
       .take(limit);
 
     const sleepDocs = await ctx.db
       .query("sleepSessions")
-      .withIndex("by_user_night", (q) => q.eq("userId", SINGLE_USER_ID))
+      .withIndex("by_user_night", (q) => q.eq("userId", userId))
       .order("desc")
       .take(400);
 
     const workoutDocs = await ctx.db
       .query("workouts")
-      .withIndex("by_user_start", (q) => q.eq("userId", SINGLE_USER_ID))
+      .withIndex("by_user_start", (q) => q.eq("userId", userId))
       .order("desc")
       .take(400);
 
     const profile = await ctx.db
       .query("profiles")
-      .withIndex("by_user", (q) => q.eq("userId", SINGLE_USER_ID))
+      .withIndex("by_user", (q) => q.eq("userId", userId))
       .unique();
 
     const daily = dailyDocs
@@ -165,25 +166,27 @@ export const snapshot = query({
 });
 
 export const clear = mutation({
-  args: { token: v.string() },
+  args: { token: v.string(), userId: v.string() },
   handler: async (ctx, args) => {
     assertRead(args.token);
+    if (!args.userId || args.userId.length > 120) throw new Error("invalid_user");
+    const userId = args.userId;
 
     const daily = await ctx.db
       .query("dailyMetrics")
-      .filter((q) => q.eq(q.field("userId"), SINGLE_USER_ID))
+      .filter((q) => q.eq(q.field("userId"), userId))
       .collect();
     for (const doc of daily) await ctx.db.delete(doc._id);
 
     const sleep = await ctx.db
       .query("sleepSessions")
-      .filter((q) => q.eq(q.field("userId"), SINGLE_USER_ID))
+      .filter((q) => q.eq(q.field("userId"), userId))
       .collect();
     for (const doc of sleep) await ctx.db.delete(doc._id);
 
     const workouts = await ctx.db
       .query("workouts")
-      .filter((q) => q.eq(q.field("userId"), SINGLE_USER_ID))
+      .filter((q) => q.eq(q.field("userId"), userId))
       .collect();
     for (const doc of workouts) await ctx.db.delete(doc._id);
 

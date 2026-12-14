@@ -7,6 +7,9 @@ import { Logo } from "@/components/logo";
 import { SyncStatus } from "@/components/sync-status";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { CopyField } from "@/components/ui/copy-field";
+import { getCurrentUserId } from "@/lib/current-user";
+import { syncTokenFor } from "@/lib/user-tokens";
 
 export const metadata = {
   title: "Setup",
@@ -19,7 +22,10 @@ const steps = [
   { label: "Connect your AI", sub: "MCP link", state: "todo" as const },
 ];
 
-export default function OnboardingPage() {
+export default async function OnboardingPage() {
+  const userId = await getCurrentUserId();
+  const syncToken = userId ? syncTokenFor(userId) : "";
+
   return (
     <div className="min-h-screen bg-cream">
       <div className="mx-auto max-w-[1000px] px-4 py-6 sm:px-6">
@@ -100,7 +106,7 @@ export default function OnboardingPage() {
             <div className="mt-3">
               <CodeBlock
                 code={`# from the OpenBody repo
-pnpm helper install
+OPENBODY_SYNC_TOKEN=<your sync token> pnpm helper install
 pnpm helper pair
 pnpm helper sync
 
@@ -111,6 +117,16 @@ pnpm helper status`}
                 wrap
               />
             </div>
+
+            {syncToken ? (
+              <div className="mt-3">
+                <CopyField label="Your Helper sync token" value={syncToken} masked />
+                <p className="mt-1.5 text-[9.5px] leading-relaxed text-faint">
+                  Keep this private. It only writes your own summaries to your
+                  own account.
+                </p>
+              </div>
+            ) : null}
 
             <div className="mt-4">
               <SyncStatus />

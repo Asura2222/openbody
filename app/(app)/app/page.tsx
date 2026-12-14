@@ -11,6 +11,7 @@ import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Ring } from "@/components/ui/ring";
 import { Vitals } from "@/components/vitals";
+import { getCurrentUserId } from "@/lib/current-user";
 import {
   daysSince,
   formatDay,
@@ -21,7 +22,7 @@ import {
   recoverySentence,
   todayInTimezone,
 } from "@/lib/format";
-import { readSnapshot } from "@/lib/store";
+import { emptySnapshot, readSnapshotForUser } from "@/lib/store";
 import { relativeTime } from "@/lib/time";
 import type { DailyMetric } from "@/lib/types";
 
@@ -77,7 +78,8 @@ function headlineFor(row: DailyMetric, score: number | null): string {
 }
 
 export default async function TodayPage() {
-  const snapshot = await readSnapshot();
+  const userId = await getCurrentUserId();
+  const snapshot = userId ? await readSnapshotForUser(userId) : emptySnapshot();
   const user = await currentUser().catch(() => null);
   const firstName = user?.firstName ?? null;
 

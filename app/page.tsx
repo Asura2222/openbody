@@ -7,6 +7,9 @@ import { WaitlistForm } from "@/components/waitlist-form";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { waitlistStats } from "@/lib/waitlist";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -85,7 +88,9 @@ const faq = [
   },
 ];
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const stats = await waitlistStats().catch(() => null);
+
   return (
     <div className="min-h-screen bg-cream">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-5 sm:px-6">
@@ -111,12 +116,12 @@ export default function LandingPage() {
           >
             Sign in
           </Link>
-          <a
-            href="#join"
+          <Link
+            href="/sign-up"
             className={buttonClass({ variant: "primary", size: "sm" })}
           >
-            Join beta
-          </a>
+            Create account
+          </Link>
         </nav>
       </header>
 
@@ -125,7 +130,11 @@ export default function LandingPage() {
           <div>
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge tone="rose">Private beta</Badge>
-              <Badge>First 1,000</Badge>
+              <Badge>
+                {stats
+                  ? `${stats.count.toLocaleString()} / ${stats.cap.toLocaleString()} on the list`
+                  : "First 1,000"}
+              </Badge>
               <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-faint">
                 macOS · AGPL-3.0
               </span>
@@ -134,14 +143,36 @@ export default function LandingPage() {
             <h1 className="mt-4 max-w-[12ch] font-display text-[clamp(42px,7vw,76px)] leading-[0.94] tracking-[-0.05em]">
               Ask your AI about your body.
             </h1>
-            <p className="mt-4 max-w-[54ch] text-[14px] leading-relaxed text-mauve">
-              OpenBody connects your wearable to ChatGPT, Claude, or any AI
-              through one private, read-only link. Raw data stays on your Mac.
-              No subscription.
+            <h2 className="mt-3 max-w-[34ch] font-display text-[clamp(22px,3.2vw,32px)] leading-[1.08] tracking-[-0.03em] text-rose-ink">
+              An open-source alternative to a Whoop subscription.
+            </h2>
+            <p className="mt-3 max-w-[54ch] text-[14px] leading-relaxed text-mauve">
+              Connect your Whoop 4.0/5.0 strap. Keep the raw data on your Mac.
+              Ask ChatGPT or Claude about sleep, recovery, and training. No
+              subscription lock-in, no app to live in.
             </p>
 
+            <div className="mt-5 flex flex-wrap gap-2">
+              <Link
+                href="/sign-up"
+                className={buttonClass({ variant: "primary", size: "lg" })}
+              >
+                Create your account
+                <Icon name="right" className="size-4" />
+              </Link>
+              <a
+                href="#join"
+                className={buttonClass({ variant: "ghost", size: "lg" })}
+              >
+                Join the waitlist
+              </a>
+            </div>
+
             <div className="mt-5 max-w-xl">
-              <WaitlistForm />
+              <div className="mb-2 font-mono text-[9px] uppercase tracking-[0.13em] text-mauve">
+                Or join the first 1,000 on the list · {stats ? `${stats.count.toLocaleString()} joined` : "1,000 seats"}
+              </div>
+              <WaitlistForm initialStats={stats} />
             </div>
 
             <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[10.5px] text-mauve">
@@ -156,6 +187,9 @@ export default function LandingPage() {
                 Read-only
               </span>
             </div>
+            <p className="mt-2 text-[9px] text-faint">
+              Independent project. Not affiliated with Whoop.
+            </p>
           </div>
 
           <div className="relative">

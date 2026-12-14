@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+
 import { ConnectTabs } from "@/components/connect-tabs";
 import { FeedGrid } from "@/components/feed-grid";
 import { Icon } from "@/components/icons";
@@ -6,13 +8,19 @@ import { TestConnection } from "@/components/test-connection";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { CopyField } from "@/components/ui/copy-field";
+import { getCurrentUserId } from "@/lib/current-user";
+import { mcpTokenFor, syncTokenFor } from "@/lib/user-tokens";
 
 export const dynamic = "force-dynamic";
 
-export default function ConnectPage() {
+export default async function ConnectPage() {
+  const userId = await getCurrentUserId();
+  if (!userId) redirect("/sign-in");
+
   const endpoint =
     process.env.OPENBODY_MCP_URL ?? "http://localhost:3000/api/mcp";
-  const token = process.env.OPENBODY_DEV_TOKEN ?? "";
+  const token = mcpTokenFor(userId);
+  const syncToken = syncTokenFor(userId);
 
   return (
     <div className="px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
@@ -26,7 +34,7 @@ export default function ConnectPage() {
         <div className="flex flex-col gap-3">
           <Card className="flex flex-col gap-4 p-5">
             <CopyField label="MCP endpoint" value={endpoint} />
-            <CopyField label="Personal token" value={token} masked />
+            <CopyField label="Your MCP token" value={token} masked />
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge tone="sage">
                 <Icon name="lock" className="size-3" /> Read-only
@@ -38,6 +46,17 @@ export default function ConnectPage() {
               Keep this token private. It only grants read access to your daily
               summaries. Nothing can be written back to your strap or your Mac.
             </p>
+          </Card>
+
+          <Card className="p-5">
+            <div className="text-[13px] font-semibold">Helper sync token</div>
+            <div className="mt-1 text-[10.5px] leading-relaxed text-mauve">
+              Give this to your Mac Helper as <code className="font-mono text-[10px]">OPENBODY_SYNC_TOKEN</code>.
+              It only writes your own summaries to your own account.
+            </div>
+            <div className="mt-3">
+              <CopyField label="Your sync token" value={syncToken} masked />
+            </div>
           </Card>
 
           <Card className="p-5">

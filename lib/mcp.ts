@@ -1,10 +1,9 @@
-import { timingSafeEqual } from "node:crypto";
-
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
 
-import { readSnapshot } from "./store";
+import { readSnapshotForUser } from "./store";
+import { resolveMcpToken } from "./user-tokens";
 import type { DailyMetric, MetricKey, Snapshot } from "./types";
 
 export const MCP_SERVER_NAME = "openbody";
@@ -155,8 +154,12 @@ const freshnessOutputSchema = z.object({
   freshness: freshnessSchema,
 });
 
-function expectedToken(): string {
-  return process.env.OPENBODY_DEV_TOKEN ?? "";
+function resolveRequestUser(request: Request): string | null {
+  const header = request.headers.get("authorization");
+  if (!header) return null;
+  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
+  if (!match) return null;
+  return resolveMcpToken(match[1]);
 }
 
 function unauthorizedResponse(): Response {
@@ -198,19 +201,6 @@ function jsonRpcError(
   );
 }
 
-/** Constant-time Bearer token check against OPENBODY_DEV_TOKEN (or the dev default). */
-export function isAuthorized(request: Request): boolean {
-  const header = request.headers.get("authorization");
-  if (!header) return false;
-
-  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
-  if (!match) return false;
-
-  const provided = Buffer.from(match[1], "utf8");
-  const expected = Buffer.from(expectedToken(), "utf8");
-  return provided.length === expected.length && timingSafeEqual(provided, expected);
-}
-
 function round1(value: number): number {
   return Math.round(value * 10) / 10;
 }
@@ -239,8 +229,8 @@ function toolResult<T extends object>(payload: T) {
   };
 }
 
-async function buildSnapshot(days: number) {
-  const snapshot = await readSnapshot();
+async function buildSnapshot(userId: string, days: number) {
+  const snapshot = await readSnapshotForUser(userId);
   const daily = sortedDaily(snapshot).slice(-Math.min(days, MAX_DAILY_ROWS));
 
   return {
@@ -251,14 +241,17 @@ async function buildSnapshot(days: number) {
   };
 }
 
-async function buildMetricSeries(args: {
-  metric: MetricKey;
-  days: number;
-  from_day?: string;
-  to_day?: string;
-  limit: number;
-}) {
-  const snapshot = await readSnapshot();
+async function buildMetricSeries(
+  userId: string,
+  args: {
+    metric: MetricKey;
+    days: number;
+    from_day?: string;
+    to_day?: string;
+    limit: number;
+  },
+) {
+  const snapshot = await readSnapshotForUser(userId);
   const field = METRIC_FIELD[args.metric];
 
   let rows = sortedDaily(snapshot);
@@ -287,8 +280,8 @@ async function buildMetricSeries(args: {
   return { metric: args.metric, points };
 }
 
-async function buildSleepSummary(days: number) {
-  const snapshot = await readSnapshot();
+async function buildSleepSummary(userId: string, days: number) {
+  const snapshot = await readSnapshotForUser(userId);
   const sessions = byKey(snapshot.sleep, (session) => session.night).slice(
     -Math.min(days, MAX_SESSIONS),
   );
@@ -313,8 +306,8 @@ async function buildSleepSummary(days: number) {
   };
 }
 
-async function buildWorkoutSummary(days: number) {
-  const snapshot = await readSnapshot();
+async function buildWorkoutSummary(userId: string, days: number) {
+  const snapshot = await readSnapshotForUser(userId);
   const workouts = byKey(snapshot.workouts, (workout) => workout.start).slice(
     -Math.min(days, MAX_WORKOUTS),
   );
@@ -337,8 +330,8 @@ async function buildWorkoutSummary(days: number) {
   };
 }
 
-async function buildFreshness() {
-  const snapshot = await readSnapshot();
+async function buildFreshness(userId: string) {
+  const snapshot = await readSnapshotForUser(userId);
   return {
     source: "openbody" as const,
     timezone: snapshot.timezone,
@@ -354,7 +347,7 @@ const readOnlyAnnotations = {
 };
 
 /** Creates a configured OpenBody MCP server. One instance per HTTP request (stateless). */
-export function createOpenBodyMcpServer(): McpServer {
+export function createOpenBodyMcpServer(userId: string): McpServer {
   const server = new McpServer(
     {
       name: MCP_SERVER_NAME,
@@ -386,7 +379,7 @@ export function createOpenBodyMcpServer(): McpServer {
       outputSchema: snapshotOutputSchema,
       annotations: { title: "Get health snapshot", ...readOnlyAnnotations },
     },
-    async ({ days }) => toolResult(await buildSnapshot(days)),
+    async ({ days }) => toolResult(await buildSnapshot(userId, days)),
   );
 
   server.registerTool(
@@ -429,7 +422,7 @@ export function createOpenBodyMcpServer(): McpServer {
       outputSchema: seriesOutputSchema,
       annotations: { title: "Get metric series", ...readOnlyAnnotations },
     },
-    async (args) => toolResult(await buildMetricSeries(args)),
+    async (args) => toolResult(await buildMetricSeries(userId, args)),
   );
 
   server.registerTool(
@@ -453,7 +446,7 @@ export function createOpenBodyMcpServer(): McpServer {
       outputSchema: sleepSummaryOutputSchema,
       annotations: { title: "Get sleep summary", ...readOnlyAnnotations },
     },
-    async ({ days }) => toolResult(await buildSleepSummary(days)),
+    async ({ days }) => toolResult(await buildSleepSummary(userId, days)),
   );
 
   server.registerTool(
@@ -476,7 +469,7 @@ export function createOpenBodyMcpServer(): McpServer {
       outputSchema: workoutSummaryOutputSchema,
       annotations: { title: "Get workout summary", ...readOnlyAnnotations },
     },
-    async ({ days }) => toolResult(await buildWorkoutSummary(days)),
+    async ({ days }) => toolResult(await buildWorkoutSummary(userId, days)),
   );
 
   server.registerTool(
@@ -490,7 +483,7 @@ export function createOpenBodyMcpServer(): McpServer {
       outputSchema: freshnessOutputSchema,
       annotations: { title: "Get data freshness", ...readOnlyAnnotations },
     },
-    async () => toolResult(await buildFreshness()),
+    async () => toolResult(await buildFreshness(userId)),
   );
 
   return server;
@@ -529,7 +522,8 @@ function isRateLimited(request: Request): boolean {
 }
 
 export async function handleMcpRequest(request: Request): Promise<Response> {
-  if (!isAuthorized(request)) {
+  const userId = resolveRequestUser(request);
+  if (!userId) {
     return unauthorizedResponse();
   }
 
@@ -548,7 +542,7 @@ export async function handleMcpRequest(request: Request): Promise<Response> {
     );
   }
 
-  const server = createOpenBodyMcpServer();
+  const server = createOpenBodyMcpServer(userId);
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

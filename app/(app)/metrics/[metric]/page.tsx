@@ -9,7 +9,8 @@ import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
 import { latestReading, latestValue, recentDays } from "@/lib/format";
-import { readSnapshot } from "@/lib/store";
+import { getCurrentUserId } from "@/lib/current-user";
+import { emptySnapshot, readSnapshotForUser } from "@/lib/store";
 import type { DailyMetric, SleepSession } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -855,7 +856,8 @@ export default async function MetricDetailPage({
   const def = METRICS[metric];
   if (!def) notFound();
 
-  const snapshot = await readSnapshot();
+  const userId = await getCurrentUserId();
+  const snapshot = userId ? await readSnapshotForUser(userId) : emptySnapshot();
   const rows = recentDays(snapshot.daily, 14);
   const currentReading =
     def.kind === "numeric"

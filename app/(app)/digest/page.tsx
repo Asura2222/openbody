@@ -7,12 +7,14 @@ import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { buildDigest } from "@/lib/digest";
-import { readSnapshot } from "@/lib/store";
+import { getCurrentUserId } from "@/lib/current-user";
+import { emptySnapshot, readSnapshotForUser } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
 export default async function DigestPage() {
-  const snapshot = await readSnapshot();
+  const userId = await getCurrentUserId();
+  const snapshot = userId ? await readSnapshotForUser(userId) : emptySnapshot();
   const digest = buildDigest(snapshot);
 
   if (!digest) {
