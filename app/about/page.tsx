@@ -66,7 +66,8 @@ export default function AboutPage() {
           </Link>
         </div>
 
-        <div className="mt-12 grid gap-8 lg:grid-cols-[1fr_300px] lg:items-start">
+        <main>
+          <div className="mt-12 grid gap-8 lg:grid-cols-[1fr_300px] lg:items-start">
           <div>
             <div className="font-mono text-[9px] uppercase tracking-[0.16em] text-rose-ink">
               About OpenBody
@@ -229,19 +230,20 @@ export default function AboutPage() {
           </aside>
         </div>
 
-        <footer className="mt-12 border-t border-line pt-4 text-[9.5px] leading-relaxed text-faint">
-          <span>OpenBody · {siteUrl().replace(/^https?:\/\//, "")}</span>
-          <span className="mx-1.5">·</span>
-          <span>Made with love by James Win</span>
-          <span className="mx-1.5">·</span>
-          <Link href="/legal/privacy" className="hover:text-mauve">
-            Privacy
-          </Link>
-          <span className="mx-1.5">·</span>
-          <Link href="/legal/terms" className="hover:text-mauve">
-            Terms
-          </Link>
-        </footer>
+          <footer className="mt-12 border-t border-line pt-4 text-[9.5px] leading-relaxed text-faint">
+            <span>OpenBody · {siteUrl().replace(/^https?:\/\//, "")}</span>
+            <span className="mx-1.5">·</span>
+            <span>Made with love by James Win</span>
+            <span className="mx-1.5">·</span>
+            <Link href="/legal/privacy" className="hover:text-mauve">
+              Privacy
+            </Link>
+            <span className="mx-1.5">·</span>
+            <Link href="/legal/terms" className="hover:text-mauve">
+              Terms
+            </Link>
+          </footer>
+        </main>
       </div>
     </div>
   );

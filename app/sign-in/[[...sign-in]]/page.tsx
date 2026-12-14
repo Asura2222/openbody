@@ -11,6 +11,7 @@ export const metadata = {
 export default function SignInPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-cream px-4 py-10">
+      <main className="flex w-full flex-col items-center gap-6">
       <Logo />
       <div className="w-full max-w-md">
         <SignIn
@@ -53,6 +54,7 @@ export default function SignInPage() {
           jameswin.capital
         </a>
       </p>
+      </main>
     </div>
   );
 }

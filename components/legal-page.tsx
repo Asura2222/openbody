@@ -27,7 +27,8 @@ export function LegalPage({
           </Link>
         </div>
 
-        <div className="mt-10 rounded-3xl border border-line bg-surface p-5 sm:p-7">
+        <main>
+          <div className="mt-10 rounded-3xl border border-line bg-surface p-5 sm:p-7">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-rose-soft px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-rose-ink">
               Private beta
@@ -71,6 +72,7 @@ export function LegalPage({
           This is a plain-English private beta policy, not legal advice. Have a
           qualified lawyer review it before a public launch.
         </p>
+        </main>
       </div>
     </div>
   );
