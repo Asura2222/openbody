@@ -16,7 +16,6 @@ import {
   daysSince,
   formatDay,
   formatMinutes,
-  latestReading,
   recentDays,
   recoveryNote,
   recoverySentence,
@@ -115,10 +114,9 @@ export default async function TodayPage() {
   const syncLabel = snapshot.freshness.lastSyncAt
     ? `Synced ${relativeTime(snapshot.freshness.lastSyncAt)}`
     : "Not synced yet";
-  const recovery = latestReading(snapshot.daily, "recovery");
-  const recoveryRow = recovery?.row ?? latest;
-  const score = recovery?.value ?? null;
-  const scoreDay = recovery ? formatDay(recovery.row.day) : formatDay(latest.day);
+  const score = latest.recovery;
+  const recoveryRow = latest;
+  const scoreDay = formatDay(latest.day);
 
   const sleepReadings = recentDaily.filter(
     (row) => typeof row.sleepTotalMin === "number",
