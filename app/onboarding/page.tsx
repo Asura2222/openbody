@@ -91,9 +91,9 @@ export default async function OnboardingPage() {
             <p className="mt-3 max-w-[52ch] text-[13px] leading-relaxed text-mauve">
               The OpenBody Helper is a private beta build. From your repo
               checkout it installs the Mac collector and syncs daily summaries
-              every 15 minutes. This slice ships with a <strong className="font-semibold text-plum">demo collector</strong>;
-              real BLE pairing is the next slice. No other collector app to
-              install.
+              every 15 minutes. It reads the last 14 days from your Mac’s local health store and
+              syncs daily summaries. Direct BLE pairing is the next slice. No
+              other collector app to install.
             </p>
 
             <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -134,8 +134,8 @@ pnpm helper status`}
 
             <p className="mt-3 flex items-start gap-2 text-[10.5px] leading-relaxed text-mauve">
               <Icon name="info" className="mt-0.5 size-3.5 shrink-0" />
-              Private beta: the Helper uses a demo collector until the BLE
-              collector ships. The raw-data boundary is already in place.
+              Private beta: the Helper reads your local health store until direct BLE
+              pairing ships. The raw-data boundary is already in place.
             </p>
 
             <div className="mt-5 flex flex-wrap items-center gap-2">

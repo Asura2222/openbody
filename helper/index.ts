@@ -8,13 +8,12 @@ import {
   saveConfig,
   type HelperConfig,
 } from "./config";
-import { MockCollector, type Collector } from "./collector";
+import type { Collector } from "./collector";
+import { LocalDbCollector } from "./local-collector";
 
 const SYNC_INTERVAL_MS = 15 * 60 * 1000;
 
-// Swap this for the BLE collector once it lands. The commands below only
-// depend on the Collector interface, never on how data is collected.
-const collector: Collector = new MockCollector();
+const collector: Collector = new LocalDbCollector();
 
 async function main(): Promise<void> {
   const command = process.argv[2] ?? "help";

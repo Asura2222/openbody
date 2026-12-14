@@ -134,7 +134,7 @@ export default async function PlanPage() {
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           {[
-            ["Source", !hasData ? "Not connected" : stale ? "Imported history" : "Helper · demo collector"],
+            ["Source", !hasData ? "Not connected" : stale ? "Imported history" : "Helper · local collector"],
             ["Last sync", lastSync],
             ["History", `${snapshot.daily.length} days`],
           ].map(([label, value]) => (

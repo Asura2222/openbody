@@ -107,7 +107,7 @@ export default async function SettingsPage() {
                     ? "No sync yet · install the Helper"
                     : stale
                       ? `Imported history · latest day ${latestDay ?? "unknown"}`
-                      : "OpenBody Helper · demo collector"
+                      : "OpenBody Helper · local collector"
                 }
                 badge={stale ? "Beta" : "OpenBody"}
               />

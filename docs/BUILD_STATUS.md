@@ -55,13 +55,15 @@ set -a; source .env.local; set +a; pnpm tsx scripts/test-mcp-remote.ts
 node scripts/mobile-shot.mjs http://localhost:3000/ 390 844 dark
 ```
 
-The helper's collector is still a **mock** for this slice. It returns 14 daily rows, 14 sleep
-sessions, and 3 workouts. The `Collector` interface is in `helper/collector.ts`; replacing the
-mock with the real BLE collector does not touch the UI, ingest, digest, or MCP.
+The Helper reads the last 14 days from the Mac's local health SQLite store (`LocalDbCollector`),
+computes daily summaries locally, and syncs only those summaries. If the store is missing, sync
+fails instead of inventing data. Direct BLE pairing is the next collector slice; it implements the
+same `Collector` interface and does not touch the UI, ingest, digest, or MCP.
 
-The app currently shows a **12-day imported history** ending 28 April 2026, copied from the
-user's local Noop database with `scripts/import-noop-history.ts`. This is a UI/data-honesty
-simulation, not the shipping collector. The app labels old data and does not present it as today.
+The owner namespace contains a historical import ending 28 April 2026 plus live local rows from
+10–14 December 2026 synced by the Helper (`strain`, `activeKcal`, HR-derived `rhr` and RMSSD
+`hrv`). Sleep/recovery stay null when the local store has no recent sleep or recovery data; the
+UI does not invent them.
 
 ## Architecture
 
@@ -127,8 +129,8 @@ Mobile checked at **390 px** with CDP device emulation and desktop at **1280 px*
 
 ## Open items
 
-1. **BLE collector** — replace `MockCollector` with the real strap collector. This is the one
-   remaining "make the numbers yours" step.
+1. **BLE collector** — the Helper reads the local health store today; direct BLE pairing is next
+   so new users without an existing store can collect live.
 2. **Clerk production instance** — the deployed app uses Clerk development keys. A production
    instance needs a real domain and DNS; `openbody.vercel.app` is the beta URL.
 3. **Legal review** — the terms/privacy pages are plain-English beta documents, not lawyer-reviewed.

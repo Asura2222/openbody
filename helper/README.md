@@ -4,8 +4,7 @@ The Mac collector for OpenBody. The helper pairs with your strap, collects on yo
 summaries to the OpenBody app so your AI can read them through the private MCP link. Only summaries are
 uploaded.
 
-This first slice ships a mock collector. The CLI, config, and ingest contract are real, so the BLE
-collector can replace the mock without changing how you run the helper.
+The Helper reads the last 14 days from the Mac’s local health SQLite store (`OpenWhoop/whoop.sqlite` by default, or `OPENBODY_LOCAL_DB_PATH`). It computes daily summaries locally and syncs only those summaries. If the store is missing, sync fails with a clear message instead of inventing demo rows.
 
 ## Requirements
 
@@ -34,7 +33,7 @@ pnpm helper start     # sync every 15 minutes; Ctrl+C to stop
 | Command | What it does |
 | --- | --- |
 | `install` | Creates `~/.config/openbody/config.json` with safe defaults and mode `0600`. If the file already exists, its values are kept and the file is rewritten with secure permissions. |
-| `pair` | Runs mock discovery for this slice, stores `pairedAt` and the device name, and prints `Paired with OpenBody Strap`. |
+| `pair` | Reads the paired device name from the local store, stores `pairedAt` and the device name, and prints the device. |
 | `sync` | Reads the config, collects a snapshot, POSTs it to the OpenBody app, and prints `{"inserted":{"daily":…,"sleep":…,"workouts":…}}`. Exits non-zero on network or HTTP errors. |
 | `status` | Prints the config path, device, API URL, redacted token, pairing state, and last sync. It never calls the API and never prints the full token. |
 | `start` | Syncs once immediately, then every 15 minutes. Prints one line per run and keeps going after a failed run. Press Ctrl+C to stop. |
@@ -74,15 +73,12 @@ Run "pnpm helper install" first.
 
 ## What syncs
 
-Each snapshot contains:
+Each snapshot contains up to 14 days of daily metrics, recent sleep sessions, and recent
+workouts from the local store.
 
-- 14 days of daily metrics (`DailyMetric` from `lib/types.ts`)
-- 14 sleep sessions (`SleepSession`)
-- 3 workouts (`Workout`)
-
-Only summaries leave the Mac. The mock collector uses fixed two-week patterns rather than random
-values, so running `sync` twice produces the same payload. The server upserts daily rows by `day`,
-sleep sessions by `id`, and workouts by `id`, which makes repeat syncs idempotent.
+Only summaries leave the Mac. The collector reads deterministic data from the store, so rerunning
+`sync` produces the same payload. The server upserts daily rows by `day`, sleep sessions by
+`night`, and workouts by `start`, which makes repeat syncs idempotent.
 
 ### Ingest contract
 
@@ -112,9 +108,9 @@ export interface Collector {
 }
 ```
 
-`MockCollector` implements this interface for the first slice. The BLE collector will implement the
-same interface; `helper/index.ts` creates the collector once, and the commands stay unchanged. No
-other collector app is needed — the helper is OpenBody.
+`LocalDbCollector` implements this interface today. A direct BLE collector can implement the same
+interface; `helper/index.ts` creates the collector once, and the commands stay unchanged. No other
+collector app is needed — the helper is OpenBody.
 
 ## Development
 
