@@ -131,6 +131,5 @@ Mobile checked at **390 px** with CDP device emulation and desktop at **1280 px*
 4. **Legacy cleanup** — old `boop`/`oop` Vercel aliases, Convex projects and Clerk apps can be
    removed once the new OpenBody links are confirmed.
 5. **iOS shell** — the helper is a CLI today; a signed menu-bar/app wrapper is next.
-6. **Repo hosting** — the public repo exists at
-   <https://github.com/Asura2222/openbody>, but the first push is blocked by GitHub’s
-   sudo/password prompt for the local CLI. Approve it, then push `main`.
+6. **Repo hosting** — public at <https://github.com/Asura2222/openbody> on `main`;
+   AGPL-3.0, CI passing. No secrets or `.env.local` are tracked.
