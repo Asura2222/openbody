@@ -42,9 +42,11 @@ Whoop strap ──BLE──▶ Noop (macOS) ──▶ local SQLite
                                           │
                                           ▼
                               whoop-sync helper (Node, local)
-                                          │  HTTPS POST /api/ingest
-                                          ▼
-                        Relay web app (Next.js) + Postgres
+                                   │                 │
+                                   │                 └── local MCP (stdio) → Claude Desktop / Code / Cursor
+                                   │  HTTPS POST /api/ingest
+                                   ▼
+                        Relay web app (Next.js) + Convex
                          ├─ dashboard: Today / Trends / Sleep / Workouts
                          ├─ data: devices, coverage, freshness, export, delete
                          └─ /api/mcp (Streamable HTTP, bearer)
@@ -59,6 +61,30 @@ DB (83,058 decoded rows, 5 MCP tools verified). That de-risks the whole pipeline
 **Later sources:** iPhone bridge (Noop iOS → Apple Health → a provided Shortcut → ingest), manual
 CSV/SQLite upload, and a native companion if this becomes a real product.
 
+## 3a. Local MCP vs cloud MCP — the architecture decision
+
+The goal is to live in ChatGPT and run scheduled tasks there. That changes the answer:
+
+| Mode | Who can reach it | Works when the Mac sleeps? | Verdict |
+| --- | --- | --- | --- |
+| **Local MCP** (stdio or `localhost` HTTP) | Claude Desktop, Claude Code, Cursor on the same Mac | No | Great privacy mode; not ChatGPT |
+| **Cloud MCP** (public HTTPS) | ChatGPT, Claude web, any remote agent | Yes | Required for ChatGPT routines |
+| **Tunnel from the Mac** | ChatGPT/Claude via a public URL | No | Fragile; not the main path |
+
+**Recommendation: both, one codebase.**
+
+- The Mac helper is the collector and sync engine. It always syncs daily summaries to the cloud.
+- The cloud relay hosts the public MCP endpoint. ChatGPT Scheduled Tasks and Claude web use it.
+  ChatGPT Scheduled Tasks can use custom MCP connectors on paid plans, so the cloud endpoint is
+  what makes a daily "how did I sleep?" task work even when the Mac is asleep.
+- The same helper can also expose a **local MCP** (stdio) for Claude Desktop/Code when the user
+  wants zero cloud. That is a privacy mode, not the main product.
+- Do **not** make the Mac the MCP host for ChatGPT: ChatGPT cannot reach localhost, and a sleeping
+  Mac breaks every scheduled task.
+
+So: **Mac app = collector + optional local MCP. Cloud = always-on MCP for ChatGPT.** The dashboard
+is a setup/debug surface, not a place the user has to live.
+
 ## 4. Product principles
 
 1. **The data is the user's.** Read-only MCP. No writes, no medical advice, no lock-in.
@@ -67,6 +93,8 @@ CSV/SQLite upload, and a native companion if this becomes a real product.
 4. **Premium, calm UI.** Subscription-app polish without copying Whoop's trade dress.
 5. **Honest labels.** These are Noop-computed metrics, not Whoop's proprietary scores. Say so.
 6. **Small surface.** Five MCP tools, a handful of pages, one job done well.
+7. **ChatGPT is the home screen.** The web app is setup, tokens, and debugging; daily use happens in
+   the AI client, including scheduled tasks.
 
 ## 5. User journey
 
@@ -84,9 +112,10 @@ CSV/SQLite upload, and a native companion if this becomes a real product.
    "Open in ChatGPT" / "Open in Claude".
 8. **Manage:** rotate/revoke tokens, see call history, export or delete all data.
 
-## 6. Data model (Postgres / Supabase)
+## 6. Data model (Convex)
 
-All tables user-scoped with RLS. Service role only for ingest and MCP.
+All tables user-scoped. Every public query checks `ctx.auth.getUserIdentity()`; ingest and MCP use
+internal mutations/functions only.
 
 | Table | Columns (essential) |
 | --- | --- |
@@ -105,7 +134,8 @@ Rules:
 - Day keys are the user's local date; timestamps are UTC.
 - Daily summaries by default. Raw HR samples are optional, bounded to 24h, deleted after 30 days.
 - Every ingest is idempotent: upsert on `(user_id, day)` / `(user_id, external_id)`.
-- No cross-user reads, ever. RLS + a service-role-only ingest path.
+- No cross-user reads, ever. Convex identity checks on reads; token-verified internal functions for
+  ingest and MCP.
 
 ## 7. Sync helper (`whoop-sync`)
 
@@ -128,6 +158,8 @@ Details:
 - Privacy: logs never print metric values; token is 0600; HTTPS only.
 - Setup page shows the exact command with the token prefilled, plus a live "waiting for first sync"
   indicator (poll `/api/sync/status`).
+- **Mac app roadmap:** v1 is this CLI + launchd. v2 wraps the same engine in a menu bar app (last
+  sync, pause, open setup, token status). The menu bar app is UX, not a new data path.
 
 Fallbacks for non-macOS / no-Noop users:
 - **Upload:** drag a Noop SQLite file or a CSV export; server parses and stores.
@@ -140,6 +172,8 @@ Fallbacks for non-macOS / no-Noop users:
 - SDK: `@modelcontextprotocol/sdk` (`StreamableHTTPServerTransport`).
 - Auth: **bearer token first**. ChatGPT Developer Mode supports "Token"; Claude supports "API key";
   Cursor/Codex support headers. Phase 2: OAuth 2.1 with DCR/CIMD for one-click sign-in.
+- Scheduled tasks: ChatGPT Tasks can use custom MCP connectors on paid plans; the cloud endpoint is
+  what keeps them working when the Mac is asleep. Test a daily task in Phase 4.
 - Token: per-client, read-only, hashed, prefix shown, last used, revocable. Rate limit 60/min and a
   daily cap per user.
 - Server `instructions`: "This server exposes the user's own wearable data. Present facts and
@@ -203,17 +237,17 @@ Every page has loading skeletons, empty states, and a stale-data pill.
 | Styling | Tailwind 4 for layout + AffectUI components (self-contained) | Speed + polish |
 | Components | AffectUI free 75 (MIT) + Pro if licensed; shadcn for gaps | Avoid inventing UI |
 | Charts | Recharts (or AffectUI Trend/KPI if Pro) | Fast, responsive |
-| DB/Auth | Supabase (Postgres + Auth + RLS) | One service, weekend-friendly |
-| ORM | Drizzle | Typed schema + migrations |
-| MCP | `@modelcontextprotocol/sdk` | Official, Streamable HTTP |
+| Backend | **Convex** (new project, separate from TalentOS) | Realtime, typed schema, HTTP actions, auth |
+| Auth | **Clerk** (recommended) or Convex Auth | Prebuilt UI; the user already knows Clerk |
+| MCP | `@modelcontextprotocol/sdk` in a Next.js route, reading Convex | Official Streamable HTTP; Vercel-friendly |
 | Sync helper | Node 22 + TypeScript, `commander`, `zod` | Easy `npx`, same language |
-| Hosting | Vercel + Supabase | Zero-ops |
-| Email | Resend (if not Supabase magic links) | Simple |
+| Hosting | Vercel + Convex Cloud | Zero-ops |
+| Email | Clerk's emails, or Resend for digests | Simple |
 | Analytics/errors | PostHog + Sentry (optional) | Only if time |
 
 ## 12. Security, privacy, legal
 
-- TLS everywhere; Supabase encryption at rest; RLS on every table.
+- TLS everywhere; Convex encryption at rest; every query checks the caller's identity.
 - Tokens hashed with SHA-256; only a prefix shown; revocable; last-used timestamp.
 - MCP is read-only. No write tools. No medical advice. Disclaimers in server instructions and UI.
 - Data minimization: daily summaries by default; raw samples optional and auto-deleted.
@@ -228,12 +262,12 @@ Every page has loading skeletons, empty states, and a stale-data pill.
 ## 13. Build phases
 
 ### Phase 0 — decisions (2–3 h)
-Name/brand, AffectUI license, Supabase vs Clerk+Neon, public vs personal, billing, MCP auth.
+Name/brand, AffectUI license, Convex + Clerk vs Convex Auth, public vs personal, billing, MCP auth.
 Deliverable: one-page decision log.
 
 ### Phase 1 — foundation (day 1, 6–8 h)
 - New repo, Next.js 16, Tailwind, AffectUI setup, theme tokens, layout (mobile tabs + desktop
-  sidebar), auth, Supabase project, Drizzle schema + migrations, seed script.
+  sidebar), Clerk, new Convex project + schema + indexes, seed script.
 - Landing + onboarding shell.
 - **Done when:** sign up, sign in, empty dashboard on mobile and desktop.
 
@@ -261,7 +295,7 @@ Deliverable: one-page decision log.
 - **Done when:** the app feels finished on a phone; no dead ends.
 
 ### Phase 6 — deploy + QA (day 4, 4–6 h)
-- Vercel + domain, env vars, Supabase prod, seed demo account.
+- Vercel + domain, env vars, Convex prod, seed demo account.
 - Playwright screenshots at 390px and 1440px, a11y pass, Lighthouse, MCP client test.
 - Docs + privacy/terms draft.
 - **Done when:** a stranger can go from landing → connected → asking an AI in under 10 minutes.
@@ -291,7 +325,7 @@ parallel, then E, then F. Use the AffectUI MCP/llms.txt for component installs.
 | Noop license | Noncommercial; can't ship its code | We call its public CLI; no fork; personal/beta first; legal review before public |
 | MCP auth | ChatGPT/Claude differ | Bearer token works in both today; OAuth phase 2; test early |
 | AffectUI Pro | 228 items need a license | Buy $249 one-time or use 75 free + shadcn/Recharts |
-| Health data compliance | Sensitive data | Personal/beta, RLS, encryption, deletion, consent; counsel before public |
+| Health data compliance | Sensitive data | Personal/beta, per-user auth checks, encryption, deletion, consent; counsel before public |
 | Whoop legal | Trade dress / ToS | No marks, no clone UI, no Whoop API, no code; neutral "wearable" language |
 | Scope creep | Weekend project | Five tools, ten pages, no billing, no native app in v1 |
 
@@ -299,7 +333,7 @@ parallel, then E, then F. Use the AffectUI MCP/llms.txt for component installs.
 
 1. **Name/brand** — shortlist: Relay, Vitalink, Pulseport, Healthport, Signal. Pick one + domain.
 2. **AffectUI** — buy Pro ($249 one-time) or use the 75 free items + shadcn/Recharts?
-3. **DB/auth** — Supabase (recommended) or Clerk + Neon?
+3. **Backend/auth** — Convex + Clerk (recommended) or Convex Auth?
 4. **Audience** — personal/beta (recommended) or public launch?
 5. **Billing** — polished plan page only (recommended) or real Stripe?
 6. **MCP auth** — bearer token first (recommended) or OAuth from day one?
