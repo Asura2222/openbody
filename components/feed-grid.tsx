@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { SegmentedControl } from "@/components/affect/segmented-control";
 import { PromptCard } from "@/components/prompt-card";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -76,22 +77,14 @@ export function FeedGrid() {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap gap-1.5">
-        {filters.map((item) => (
-          <button
-            key={item}
-            type="button"
-            onClick={() => setFilter(item)}
-            className={
-              item === filter
-                ? "rounded-full bg-plum px-3 py-1.5 text-[11.5px] font-medium text-white"
-                : "rounded-full border border-line bg-surface px-3 py-1.5 text-[11.5px] font-medium text-mauve hover:border-line-strong hover:text-plum"
-            }
-          >
-            {item}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl
+        options={filters.map((item) => ({ value: item, label: item }))}
+        value={filter}
+        onChange={setFilter}
+        size="sm"
+        aria-label="Filter prompts"
+        className="mb-4"
+      />
 
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {visible.map((prompt) => (

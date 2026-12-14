@@ -1,0 +1,154 @@
+import { mutation } from "./_generated/server";
+import { v } from "convex/values";
+
+import { SINGLE_USER_ID } from "./lib";
+
+type Row = Record<string, unknown>;
+
+function num(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function str(value: unknown, fallback = ""): string {
+  return typeof value === "string" ? value : fallback;
+}
+
+function level(value: unknown): "low" | "moderate" | "high" | null {
+  return value === "low" || value === "moderate" || value === "high"
+    ? value
+    : null;
+}
+
+export const upsert = mutation({
+  args: {
+    token: v.string(),
+    payload: v.any(),
+  },
+  handler: async (ctx, args) => {
+    const expected = process.env.BOOP_SYNC_TOKEN;
+    if (!expected || args.token !== expected) {
+      throw new Error("unauthorized");
+    }
+
+    const payload = (args.payload ?? {}) as {
+      daily?: Row[];
+      sleep?: Row[];
+      workouts?: Row[];
+      timezone?: string;
+    };
+    const now = Date.now();
+    const counts = { daily: 0, sleep: 0, workouts: 0 };
+
+    const profile = await ctx.db
+      .query("profiles")
+      .withIndex("by_user", (q) => q.eq("userId", SINGLE_USER_ID))
+      .unique();
+    if (profile) {
+      await ctx.db.patch(profile._id, {
+        timezone: payload.timezone ?? profile.timezone,
+      });
+    } else {
+      await ctx.db.insert("profiles", {
+        userId: SINGLE_USER_ID,
+        timezone: payload.timezone ?? "UTC",
+        units: "metric",
+        createdAt: now,
+      });
+    }
+
+    for (const row of payload.daily ?? []) {
+      const day = str(row.day);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
+      const doc = {
+        userId: SINGLE_USER_ID,
+        day,
+        source: "boop",
+        recovery: num(row.recovery),
+        sleepTotalMin: num(row.sleepTotalMin),
+        sleepNeedMin: num(row.sleepNeedMin),
+        sleepEfficiency: num(row.sleepEfficiency),
+        hrv: num(row.hrv),
+        rhr: num(row.rhr),
+        respRate: num(row.respRate),
+        spo2: num(row.spo2),
+        skinTemp: num(row.skinTemp),
+        strain: num(row.strain),
+        stress: level(row.stress),
+        resilience: level(row.resilience),
+        steps: num(row.steps),
+        activeKcal: num(row.activeKcal),
+        updatedAt: now,
+      };
+      const existing = await ctx.db
+        .query("dailyMetrics")
+        .withIndex("by_user_day", (q) =>
+          q.eq("userId", SINGLE_USER_ID).eq("day", day),
+        )
+        .unique();
+      if (existing) await ctx.db.patch(existing._id, doc);
+      else await ctx.db.insert("dailyMetrics", doc);
+      counts.daily += 1;
+    }
+
+    for (const row of payload.sleep ?? []) {
+      const externalId = str(row.id);
+      const night = str(row.night);
+      if (!externalId || !night) continue;
+      const doc = {
+        userId: SINGLE_USER_ID,
+        externalId,
+        night,
+        start: str(row.start),
+        end: str(row.end),
+        totalMin: num(row.totalMin) ?? 0,
+        efficiency: num(row.efficiency) ?? 0,
+        deepMin: num(row.deepMin) ?? 0,
+        remMin: num(row.remMin) ?? 0,
+        lightMin: num(row.lightMin) ?? 0,
+        awakeMin: num(row.awakeMin) ?? 0,
+        rhr: num(row.rhr),
+        hrv: num(row.hrv),
+        updatedAt: now,
+      };
+      const existing = await ctx.db
+        .query("sleepSessions")
+        .withIndex("by_user_night", (q) =>
+          q.eq("userId", SINGLE_USER_ID).eq("night", night),
+        )
+        .unique();
+      if (existing) await ctx.db.patch(existing._id, doc);
+      else await ctx.db.insert("sleepSessions", doc);
+      counts.sleep += 1;
+    }
+
+    for (const row of payload.workouts ?? []) {
+      const externalId = str(row.id);
+      const start = str(row.start);
+      if (!externalId || !start) continue;
+      const doc = {
+        userId: SINGLE_USER_ID,
+        externalId,
+        sport: str(row.sport),
+        start,
+        end: str(row.end),
+        strain: num(row.strain) ?? 0,
+        avgHr: num(row.avgHr) ?? 0,
+        maxHr: num(row.maxHr) ?? 0,
+        kcal: num(row.kcal) ?? 0,
+        distanceM: num(row.distanceM),
+        updatedAt: now,
+      };
+      const existing = await ctx.db
+        .query("workouts")
+        .withIndex("by_user_start", (q) =>
+          q.eq("userId", SINGLE_USER_ID).eq("start", start),
+        )
+        .first();
+      if (existing) await ctx.db.patch(existing._id, doc);
+      else await ctx.db.insert("workouts", doc);
+      counts.workouts += 1;
+    }
+
+    return { inserted: counts };
+  },
+});

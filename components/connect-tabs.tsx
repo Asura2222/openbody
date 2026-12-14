@@ -2,21 +2,25 @@
 
 import { useState } from "react";
 
+import { CodeBlock } from "@/components/affect/code-block";
 import { Icon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
-import { CodeBlock } from "@/components/ui/code-block";
 
 type ClientID = "chatgpt" | "claude" | "cursor" | "code";
 
 const tabs: Array<{
   id: ClientID;
   label: string;
+  language: string;
+  filename: string;
   steps: string[];
   code: (endpoint: string, token: string) => string;
 }> = [
   {
     id: "chatgpt",
     label: "ChatGPT",
+    language: "text",
+    filename: "ChatGPT",
     steps: [
       "Open Settings → Apps & Connectors → Create. Developer mode is required.",
       "Paste the MCP endpoint. Choose Token authentication and paste the personal token.",
@@ -31,6 +35,8 @@ Token → ${token}`,
   {
     id: "claude",
     label: "Claude",
+    language: "text",
+    filename: "Claude",
     steps: [
       "Open Customize → Connectors → Add custom connector.",
       "Paste the MCP endpoint and choose API key. Paste the personal token.",
@@ -48,6 +54,8 @@ ${token}`,
   {
     id: "cursor",
     label: "Cursor",
+    language: "json",
+    filename: "mcp.json",
     steps: [
       "Open Cursor Settings → MCP → Add new global MCP server.",
       "Paste this config, then reload Cursor.",
@@ -66,6 +74,8 @@ ${token}`,
   {
     id: "code",
     label: "Claude Code",
+    language: "bash",
+    filename: "Terminal",
     steps: [
       "Run this in your terminal.",
       "Start a new Claude Code session and ask about your sleep.",
@@ -116,7 +126,14 @@ export function ConnectTabs({
         ))}
       </ol>
 
-      <CodeBlock code={current.code(endpoint, token)} className="mt-3.5" />
+      <div className="mt-3.5">
+        <CodeBlock
+          code={current.code(endpoint, token)}
+          language={current.language}
+          filename={current.filename}
+          wrap
+        />
+      </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3">
         <Badge tone="sage">

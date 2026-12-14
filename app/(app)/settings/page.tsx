@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { ProgressTracker } from "@/components/affect/progress-tracker";
 import { DeleteData } from "@/components/delete-data";
 import { RefreshData } from "@/components/refresh-data";
 import { SectionHeading } from "@/components/section-heading";
@@ -152,6 +153,29 @@ export default async function SettingsPage() {
             </div>
           </Card>
         </div>
+      </div>
+
+      <div className="mt-3">
+        <ProgressTracker
+          title="Setup"
+          steps={[
+            {
+              id: "helper",
+              label: "Install the Boop Helper",
+              done: snapshot.daily.length > 0,
+            },
+            {
+              id: "pair",
+              label: "Pair your strap",
+              done: snapshot.daily.length > 0,
+            },
+            {
+              id: "ai",
+              label: "Connect your AI",
+              done: false,
+            },
+          ]}
+        />
       </div>
     </div>
   );

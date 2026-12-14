@@ -1,6 +1,17 @@
 # Boop build status
 
-Date: 2026-12-13 · First vertical slice: **working end to end**
+Date: 2026-12-13 · First vertical slice: **working end to end and deployed**
+
+## Deployed
+
+- **App:** https://boop-theta-gilt.vercel.app
+- **MCP:** https://boop-theta-gilt.vercel.app/api/mcp
+- **Vercel project:** `asuras-projects-a56a3b40/boop` (personal scope, separate from TalentOS)
+- **Data path:** Mac helper → `POST /api/ingest` on Vercel → Convex deployment `boop` →
+  dashboard and MCP.
+- **Remote MCP check:** 5 tools, 7-day snapshot, timezone `America/Los_Angeles`, all passing.
+- **Security note:** the dashboard is public to anyone with the URL, and the Connect page can
+  reveal the MCP token. Keep the URL private, or gate the UI with Clerk before sharing it.
 
 ## Run it
 
@@ -11,6 +22,7 @@ pnpm helper pair         # pairs the collector
 pnpm helper sync         # pushes summaries to /api/ingest
 pnpm helper status
 pnpm tsx scripts/test-mcp.ts
+set -a; source .env.local; set +a; pnpm tsx scripts/test-mcp-remote.ts
 ```
 
 The helper's collector is a **mock** for this slice. It returns 14 daily rows, 14 sleep
@@ -23,8 +35,8 @@ already in `helper/collector.ts`, so the swap does not touch the UI, ingest, or 
 
 - The Mac helper pairs with the strap, keeps raw data local, and syncs daily summaries every
   15 minutes.
-- The web app stores summaries, issues the read-only MCP token, serves `/api/mcp`, and holds
-  the dashboard, Feed, Plan, and Settings.
+- The web app stores summaries in Convex, issues the read-only MCP token, serves `/api/mcp`,
+  and holds the dashboard, Feed, Plan, and Settings.
 - A Mac-only build would not work for ChatGPT: ChatGPT cannot reach `localhost`, and a
   sleeping Mac breaks scheduled tasks. A web-only build cannot pair with the strap because
   browsers cannot do the required BLE bond. Both surfaces are needed.
@@ -40,10 +52,11 @@ already in `helper/collector.ts`, so the swap does not touch the UI, ingest, or 
 | Feed | Functional filters, click-to-copy cards, open in ChatGPT/Claude, custom prompt box |
 | Plan | Beta/Pro cards, real connection card, waitlist mailto, no fake usage numbers |
 | Settings | Real last sync, refresh, JSON export, delete, license link |
-| MCP | 5 read-only tools, bearer auth, 14/14 checks passing |
+| MCP | 5 read-only tools, bearer auth, 14/14 local checks, deployed remote client test passing |
 | Mac helper | install, pair, sync, status, start (15-minute loop), token-safe config |
-| Backend | New Convex project + schema + auth config; local JSON store for this slice |
-| Auth | New Clerk app + keys + ClerkProvider/middleware |
+| Backend | Live Convex project + schema + `ingest.upsert` / `metrics.snapshot`; production reads Convex |
+| Auth | New Clerk app + keys + ClerkProvider/middleware; UI gate still open |
+| affectUI free set | SegmentedControl (Feed), ProgressTracker (Settings setup), CodeBlock (Connect/Onboarding), EmptyState (Today no-data) |
 
 ## Mobile
 
@@ -60,29 +73,30 @@ Checked at **320 px, 390 px, and 1280 px**:
 ```bash
 pnpm exec tsc --noEmit     # passes
 pnpm build                 # passes; 14 routes
-pnpm tsx scripts/test-mcp.ts  # 14/14 checks
+pnpm tsx scripts/test-mcp.ts  # 14/14 local checks
+set -a; source .env.local; set +a; pnpm tsx scripts/test-mcp-remote.ts
 ```
 
 ## Open items
 
 1. **BLE collector** — replace `MockCollector` with the real strap collector. This is the
    one remaining "make the numbers yours" step.
-2. **Clerk → Convex JWT template** — the Convex project and Clerk app exist and are linked,
+2. **UI auth gate** — Clerk is installed but the dashboard is public to anyone with the URL.
+   Gate the app pages with `auth.protect()` while keeping `/api/mcp`, `/api/mcp/health`, and
+   `/api/ingest` on their bearer/sync tokens. Do this before sharing the link.
+3. **Clerk → Convex JWT template** — the Convex project and Clerk app exist and are linked,
    but the `convex` JWT template needs the Clerk Convex integration activated in the
-   dashboard. The CLI create call returns 404 until that toggle is on. Convex auth is not used
-   by the UI yet, so this is not blocking the local slice.
-3. **AffectUI** — the app is currently original components in the AffectUI visual language,
-   not AffectUI files. The free 75 are MIT; the Pro 228 require a license or
-   `AFFECTUI_TOKEN`. Decide: free set swap, or send the Pro token.
-4. **Public MCP URL** — deploy to Vercel (or a tunnel) before connecting ChatGPT. Localhost
-   only works with local clients and the MCP Inspector. The production endpoint belongs in
-   `BOOP_MCP_URL`.
-5. **Convex data path** — the local JSON store proves the pipeline. Move the store/ingest/MCP
-   reads onto the Convex project once auth is on; the schema is already deployed.
+   dashboard. The current UI uses server-side read/sync tokens instead, so this is not
+   blocking the beta.
+4. **affectUI Pro (optional)** — the free set is integrated and themed through `--aui-*`.
+   The app's core Button/Card/Badge stay original to keep the brand consistent. The Pro 228
+   still require a license or `AFFECTUI_TOKEN`; they are not copied.
+5. **Clerk production instance** — the deployment currently uses Clerk development keys.
+   Create a production instance and rotate the keys before a public launch.
 
 ## Data honesty
 
-Every card reads from the same store the helper writes. No card values are hardcoded in the
-JSX. For this slice the store is populated by the helper's **mock collector**; the next slice
-replaces it with the strap collector. Until then, the numbers are seeded demo data, not the
-strap's.
+Every card reads from the same Convex store the helper writes. No card values are hardcoded in
+the JSX. For this slice the store is populated by the helper's **mock collector**; the next
+slice replaces it with the strap collector. Until then, the numbers are seeded demo data, not
+the strap's.

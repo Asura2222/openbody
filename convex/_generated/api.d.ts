@@ -8,13 +8,21 @@
  * @module
  */
 
+import type * as ingest from "../ingest.js";
+import type * as lib from "../lib.js";
+import type * as metrics from "../metrics.js";
+
 import type {
   ApiFromModules,
   FilterApi,
   FunctionReference,
 } from "convex/server";
 
-declare const fullApi: ApiFromModules<{}>;
+declare const fullApi: ApiFromModules<{
+  ingest: typeof ingest;
+  lib: typeof lib;
+  metrics: typeof metrics;
+}>;
 
 /**
  * A utility for referencing Convex functions in your app's public API.

@@ -52,9 +52,14 @@ async function install(): Promise<void> {
   const existing = await loadConfig();
 
   if (existing.exists) {
-    // Rewrite so an older config also ends up with 0600 permissions.
-    await saveConfig(existing.config);
-    console.log("Boop Helper is already installed.");
+    // Keep device state, but pick up a new API URL or sync token from the
+    // environment so a rotated token does not require a manual edit.
+    await saveConfig({
+      ...existing.config,
+      apiUrl: process.env.BOOP_API_URL ?? existing.config.apiUrl,
+      token: process.env.BOOP_SYNC_TOKEN ?? existing.config.token,
+    });
+    console.log("Boop Helper updated.");
     console.log(`Config: ${CONFIG_PATH} (mode 0600)`);
   } else {
     await saveConfig(defaultConfig());

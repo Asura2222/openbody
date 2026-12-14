@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { EmptyState } from "@/components/affect/empty-state";
 import { AdvancedMetrics } from "@/components/advanced-metrics";
 import { AskChips } from "@/components/ask-chips";
 import { Icon } from "@/components/icons";
@@ -94,19 +95,20 @@ export default async function TodayPage() {
 
   if (!latest) {
     return (
-      <div className="p-6">
-        <Card className="p-6">
-          <h1 className="font-display text-2xl">No data yet.</h1>
-          <p className="mt-2 text-sm text-mauve">
-            Install the Boop Helper to pair your strap.
-          </p>
-          <Link
-            href="/onboarding"
-            className={buttonClass({ variant: "primary", size: "sm", className: "mt-4" })}
-          >
-            Open onboarding
-          </Link>
-        </Card>
+      <div className="p-4 sm:p-6">
+        <EmptyState
+          title="No data yet"
+          text="Install the Boop Helper to pair your strap. The first sync usually takes under a minute."
+          icon={<Icon name="spark" className="size-5" />}
+          action={
+            <Link
+              href="/onboarding"
+              className={buttonClass({ variant: "primary", size: "sm" })}
+            >
+              Open onboarding
+            </Link>
+          }
+        />
       </div>
     );
   }

@@ -1,12 +1,12 @@
 import Link from "next/link";
 
+import { CodeBlock } from "@/components/affect/code-block";
 import { CopyInstall } from "@/components/copy-install";
 import { Icon } from "@/components/icons";
 import { Logo } from "@/components/logo";
 import { SyncStatus } from "@/components/sync-status";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { CodeBlock } from "@/components/ui/code-block";
 
 const steps = [
   { label: "Create your Boop", sub: "Account ready", state: "done" as const },
@@ -99,14 +99,18 @@ export default function OnboardingPage() {
               </span>
             </p>
 
-            <CodeBlock
-              code={`# installs, pairs, and starts syncing
+            <div className="mt-3">
+              <CodeBlock
+                code={`# installs, pairs, and starts syncing
 npx boop
 
 # check it any time
 npx boop status`}
-              className="mt-3"
-            />
+                language="bash"
+                filename="Terminal"
+                wrap
+              />
+            </div>
 
             <div className="mt-4">
               <SyncStatus />
