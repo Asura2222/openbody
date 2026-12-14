@@ -76,7 +76,7 @@ const faq = [
   },
   {
     q: "Which wearables work?",
-    a: "The first build targets Whoop 4.0/5.0 straps through the macOS Helper. Broader wearable and health-record sources are on the roadmap. Live BLE pairing is the next slice; the current preview uses imported history.",
+    a: "The first build targets Whoop 4.0/5.0 data through the macOS Helper and a local health store. Broader wearable and health-record sources are on the roadmap. Live BLE pairing is the next slice.",
   },
   {
     q: "Is it really free?",
@@ -147,7 +147,7 @@ export default async function LandingPage() {
               An open-source alternative to a Whoop subscription.
             </h2>
             <p className="mt-3 max-w-[54ch] text-[14px] leading-relaxed text-mauve">
-              Connect your Whoop 4.0/5.0 strap. Keep the raw data on your Mac.
+              Bring your Whoop 4.0/5.0 data. Keep the raw stream on your Mac.
               Ask ChatGPT or Claude about sleep, recovery, and training. No
               subscription lock-in, no app to live in.
             </p>
@@ -248,8 +248,8 @@ export default async function LandingPage() {
               {[
                 {
                   step: "01",
-                  title: "Pair the Helper",
-                  text: "The macOS Helper is the collector. It keeps raw samples local and prepares daily summaries.",
+                  title: "Install the Helper",
+                  text: "The macOS Helper reads your local health store, keeps raw samples on your Mac, and prepares daily summaries.",
                 },
                 {
                   step: "02",
@@ -278,8 +278,8 @@ export default async function LandingPage() {
 
             <p className="mt-4 flex items-start gap-2 text-[10px] leading-relaxed text-faint">
               <Icon name="info" className="mt-0.5 size-3.5 shrink-0" />
-              Live BLE pairing is the next slice. The current private preview
-              uses imported history, clearly labelled by date.
+              Live BLE pairing is the next slice. Today the Helper reads your local
+              health store; missing sleep/recovery data is shown as missing, not invented.
             </p>
           </div>
         </section>
