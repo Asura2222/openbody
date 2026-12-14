@@ -16,6 +16,14 @@ export default defineSchema({
     lastIngestAt: v.optional(v.number()),
   }).index("by_user", ["userId"]),
 
+  waitlist: defineTable({
+    email: v.string(),
+    source: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_email", ["email"])
+    .index("by_created", ["createdAt"]),
+
   connections: defineTable({
     userId: v.string(),
     provider: v.literal("openbody"),

@@ -9,13 +9,15 @@ import { Logo } from "@/components/logo";
 import { cn } from "@/lib/cn";
 
 const nav: Array<{ href: string; label: string; icon: IconName }> = [
-  { href: "/", label: "Today", icon: "grid" },
+  { href: "/app", label: "Today", icon: "grid" },
   { href: "/connect", label: "Connect AI", icon: "link" },
   { href: "/settings", label: "Settings", icon: "settings" },
 ];
 
 function isActive(pathname: string, href: string): boolean {
-  if (href === "/") return pathname === "/";
+  if (href === "/app") {
+    return pathname === "/app" || pathname.startsWith("/metrics");
+  }
   return pathname.startsWith(href);
 }
 
@@ -40,7 +42,7 @@ export function AppShell({
       <div className="mx-auto flex min-h-screen w-full max-w-[1440px]">
         <aside className="hidden w-[228px] shrink-0 flex-col border-r border-line bg-[linear-gradient(180deg,var(--color-surface),var(--color-cream))] px-3.5 py-5 lg:flex">
           <div className="px-1.5">
-            <Logo />
+            <Logo href="/app" />
             <p className="mt-2 font-mono text-[8px] uppercase tracking-[0.16em] text-faint">
               Own your body&apos;s data
             </p>

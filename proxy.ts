@@ -11,9 +11,13 @@ const isPublicRoute = createRouteMatcher([
   "/api/status(.*)",
   "/api/export(.*)",
   "/api/delete(.*)",
+  "/api/waitlist(.*)",
 ]);
 
 export default clerkMiddleware(async (auth, request) => {
+  // Marketing landing page.
+  if (request.nextUrl.pathname === "/") return;
+
   if (isPublicRoute(request)) return;
 
   // Local visual checks only. Never set this in a deployment.

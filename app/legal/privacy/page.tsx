@@ -55,6 +55,11 @@ export default function PrivacyPage() {
             <strong>Support messages:</strong> anything you send us when asking
             for help.
           </li>
+          <li>
+            <strong>Waitlist:</strong> if you join the first-1,000 list, we store
+            the email address you submit so we can send one beta invitation.
+            We do not add you to a newsletter or sell the address.
+          </li>
         </ul>
         <p>
           Raw heart-rate, motion, and other sensor samples are intended to stay
@@ -107,7 +112,8 @@ export default function PrivacyPage() {
           You can delete synced summaries from Settings. Deleting them removes
           the summaries from the live database; backups and logs may take a
           little longer to age out. Closing your account removes the account
-          record, subject to the same short backup window.
+          record, subject to the same short backup window. Waitlist addresses
+          stay until the beta invitation is sent or you ask us to remove them.
         </p>
       </section>
 

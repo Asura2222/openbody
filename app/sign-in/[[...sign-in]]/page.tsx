@@ -24,7 +24,7 @@ export default function SignInPage() {
             },
           }}
           signUpUrl="/sign-up"
-          fallbackRedirectUrl="/"
+          fallbackRedirectUrl="/app"
         />
       </div>
       <p className="max-w-sm text-center text-[9.5px] leading-relaxed text-faint">

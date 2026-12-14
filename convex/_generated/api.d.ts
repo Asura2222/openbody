@@ -11,6 +11,7 @@
 import type * as ingest from "../ingest.js";
 import type * as lib from "../lib.js";
 import type * as metrics from "../metrics.js";
+import type * as waitlist from "../waitlist.js";
 
 import type {
   ApiFromModules,
@@ -22,6 +23,7 @@ declare const fullApi: ApiFromModules<{
   ingest: typeof ingest;
   lib: typeof lib;
   metrics: typeof metrics;
+  waitlist: typeof waitlist;
 }>;
 
 /**

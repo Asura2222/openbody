@@ -26,7 +26,7 @@ export default function OnboardingPage() {
         <div className="flex items-center justify-between">
           <Logo />
           <Link
-            href="/"
+            href="/app"
             className="text-[11px] font-medium text-mauve hover:text-plum"
           >
             Back to app
@@ -124,13 +124,13 @@ pnpm helper status`}
 
             <div className="mt-5 flex flex-wrap items-center gap-2">
               <Link
-                href="/"
+                href="/app"
                 className={buttonClass({ variant: "ghost", size: "sm" })}
               >
                 Back
               </Link>
               <Link
-                href="/"
+                href="/app"
                 className={buttonClass({ variant: "ghost", size: "sm" })}
               >
                 I’ll do this later

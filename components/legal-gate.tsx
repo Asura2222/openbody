@@ -110,7 +110,7 @@ export function LegalSignUp() {
       <SignUp
         appearance={clerkAppearance}
         signInUrl="/sign-in"
-        fallbackRedirectUrl="/"
+        fallbackRedirectUrl="/app"
       />
     );
   }
