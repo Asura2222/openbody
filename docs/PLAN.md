@@ -201,18 +201,19 @@ return `null` for missing metrics and say so.
 | --- | --- | --- |
 | `/` | Marketing: hero, how it works, privacy, CTA | Button, Card, Code Block, Badge (free) |
 | `/onboarding` | 3 steps: account → helper → AI | Stepper Form (Pro) or custom; Progress Tracker (free); Code Block |
-| `/app` (Today) | Recovery orb, sleep, strain, HRV/RHR, last sync | Stat Card (Pro) / custom; Trend Chart (Pro) / Recharts; Badge |
-| `/app/trends` | Metric picker, range, line/area, compare | Trend Chart / KPI Chart (Pro); Segmented Control, Select (free) |
-| `/app/sleep` | Last night stages, 30-day duration/efficiency | custom stage bar; Trend Chart; Card |
-| `/app/workouts` | List + detail with HR zones | Card, Badge, Empty State, Data Table (Pro) |
+| `/app` (Today) | Readiness summary, sleep, heart rate, stress, resilience, 14-day chart, Advanced drawer, last sync | Stat Card / custom; SVG trend chart; Badge |
 | `/app/connect` | Device / AI / Data tabs: sync status, MCP URL + token, client setup, audit | Code Block, Integration Settings (Pro), Usage Meter (Pro), Dialog |
 | `/app/feed` | Curated prompts and use cases | Card, Smart Recommendation (free), Code Block, Badge |
 | `/app/plan` | Subscription-style plan page, usage, founding member | Usage Meter (Pro), Stat Card, Badge |
 | `/app/settings` | Profile, timezone, units, theme, export, delete | Text Field, Select, Switch, Dialog |
 | `/docs` | Install, connect AI, privacy, FAQ | Code Block, Card |
 
-Mobile: bottom tabs (Today, Trends, Feed, Connect, Settings). Desktop: left sidebar + content.
+Mobile: bottom tabs (Today, Feed, Connect, Settings). Desktop: left sidebar + content.
 Every page has loading skeletons, empty states, and a stale-data pill.
+
+Trends, Sleep, and Workouts pages are post-v1. Today shows the 14-day chart and the Advanced
+drawer; that is enough for the private-beta data tool. The mockups are the source of truth for v1
+layout: `mockups/index.html`.
 
 ## 10. Design direction
 
