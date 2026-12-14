@@ -341,6 +341,23 @@ parallel, then E, then F. Use the AffectUI MCP/llms.txt for component installs.
    Shortcut bridge?
 8. **Design** — confirm the calm/premium direction and accent color (blue vs coral).
 
+## 16a. Future distribution: a "Wearable" card in TalentOS (not v1)
+
+A generic **Wearable** connection card in TalentOS is a good eventual distribution surface, but it
+is not the first build. TalentOS constraints:
+
+- Connections are Composio-based; a wearable card is a **new native connector type**, not a catalog
+  entry.
+- Custom MCP connectors are remote-only, and every `mcp_tool_call` is **always-ask** by design
+  (ADR 0050). A health read through that path would prompt on every question — bad UX.
+- The TalentOS desktop app is a thin Electron shell, not a local BLE/connector host. It is the
+  natural place to add a local bridge later, but that capability does not exist today.
+- Health data would need either a native personal data source (helper ingest + native read actions)
+  or a desktop local bridge. Both are bigger than a card.
+
+Rule: build Relay first, use it daily, then add the TalentOS card only if it earns its place.
+Personal scope, read-only, no workspace sharing, no Whoop naming, no bundled Noop code.
+
 ## 17. Out of scope for v1
 
 - Native iOS/Android companion.
