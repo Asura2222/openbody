@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 
 import { AskChips } from "@/components/ask-chips";
 import { Icon, type IconName } from "@/components/icons";
@@ -365,7 +366,7 @@ function DayGrid({
   layout = "row",
 }: {
   rows: DailyMetric[];
-  renderValue: (row: DailyMetric) => React.ReactNode;
+  renderValue: (row: DailyMetric) => ReactNode;
   layout?: "row" | "stack";
 }) {
   const latestDay = rows.at(-1)?.day;
