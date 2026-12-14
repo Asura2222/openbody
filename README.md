@@ -9,8 +9,9 @@ subscription. No app to live in.
 
 ## Status
 
-Private beta. Product spec: `docs/SPEC.md`. Engineering plan: `docs/PLAN.md`.
-Mockups: `mockups/index.html`.
+Private beta. The public landing page is at `/`; the dashboard lives at `/app` and is
+invite-only. The waitlist accepts the first 1,000 emails. Product spec: `docs/SPEC.md`.
+Engineering plan: `docs/PLAN.md`. Mockups: `mockups/index.html`.
 
 ## Run it
 
@@ -25,6 +26,11 @@ pnpm helper sync
 
 The deployed beta lives at <https://openbody.vercel.app>. The Clerk instance is invite-only;
 the Convex deployment has usage limits so the free tier cannot silently turn into a bill.
+The waitlist is capped at 1,000 in `convex/waitlist.ts`.
+
+## Source
+
+<https://github.com/Asura2222/openbody> · AGPL-3.0 · [security policy](SECURITY.md) · [contributing](CONTRIBUTING.md)
 
 ## Shape
 

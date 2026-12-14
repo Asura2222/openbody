@@ -26,6 +26,8 @@ Date: 2026-12-14 · Private beta: **working end to end and deployed**
   400 rows per array, and the mutation rejects syncs less than 30 seconds apart.
 - **MCP:** bearer auth, 120 requests/minute per IP + token suffix, `POST` only,
   `no-store` responses.
+- **Waitlist:** hard cap of 1,000 rows, duplicate-safe, honeypot field, and a
+  5 requests/hour/IP limit in `/api/waitlist`.
 - **Dashboard APIs:** `/api/status`, `/api/export`, and `/api/delete` require a signed-in,
   allowlisted Clerk user. Delete also requires a same-origin request.
 - **Fail closed:** if a token env var is missing, the API rejects every request rather than
@@ -74,8 +76,10 @@ simulation, not the shipping collector. The app labels old data and does not pre
 
 | Surface | State |
 | --- | --- |
-| Landing / onboarding | Helper flow, copy command, live sync status; no fake download |
-| Today | Data-backed readiness, adaptive vitals, 14-day chart with real gaps, all-metrics drawer |
+| Landing | `/` public: friendly hero, private-path explainer, creator links, first-1,000 waitlist |
+| Waitlist | Convex-capped at 1,000, duplicate-safe, honeypot + 5/hour/IP rate limit |
+| Onboarding | Helper flow, copy command, live sync status; no fake download |
+| Today | `/app`: data-backed readiness, adaptive vitals, 14-day chart with real gaps, all-metrics drawer |
 | Daily Digest | `/digest`: newsletter-style summary, recommendations, food ideas, precautions, evidence |
 | About | `/about`: creator page for James Win, jameswin.capital, TalentOS, and the open-source principles |
 | Metric pages | 12 routes: readiness, sleep, heart-rate, stress, resilience, hrv, respiratory, spo2, skin-temp, strain, steps, calories |
@@ -127,5 +131,6 @@ Mobile checked at **390 px** with CDP device emulation and desktop at **1280 px*
 4. **Legacy cleanup** — old `boop`/`oop` Vercel aliases, Convex projects and Clerk apps can be
    removed once the new OpenBody links are confirmed.
 5. **iOS shell** — the helper is a CLI today; a signed menu-bar/app wrapper is next.
-6. **Repo hosting** — this checkout has no Git remote, and the local GitHub CLI token is
-   invalid. The code is committed locally; add a remote and push when GitHub auth is fixed.
+6. **Repo hosting** — the public repo exists at
+   <https://github.com/Asura2222/openbody>, but the first push is blocked by GitHub’s
+   sudo/password prompt for the local CLI. Approve it, then push `main`.
