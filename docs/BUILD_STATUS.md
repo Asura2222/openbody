@@ -94,7 +94,7 @@ UI does not invent them.
 | Plan | Honest beta/open-source cards; no Pro subscription or fake waitlist |
 | Settings | Real Clerk identity, theme picker, last sync, JSON export, delete, legal acknowledgement |
 | MCP | 5 read-only tools, bearer auth, 14/14 local checks, remote client test |
-| Mac helper | install, pair, sync, status, start (15-minute loop), token-safe config, legacy config migration |
+| Mac helper | Menu-bar app (`.app`), download zip, 15-minute sync, configure token, dashboard link; CLI install/sync/status also available |
 | Auth | New Clerk app, public self-serve sign-up, ClerkProvider + middleware, legal checkbox gate, per-user data + tokens |
 | Theme | System / Light / Dark, system default, pre-paint theme script |
 | SEO / sharing | OG image `public/og.png`, 512 icon, Apple icon, favicon, manifest, robots, sitemap, JSON-LD, canonical and Twitter metadata |
@@ -136,6 +136,6 @@ Mobile checked at **390 px** with CDP device emulation and desktop at **1280 px*
 3. **Legal review** — the terms/privacy pages are plain-English beta documents, not lawyer-reviewed.
 4. **Legacy cleanup** — old `boop`/`oop` Vercel aliases, Convex projects and Clerk apps can be
    removed once the new OpenBody links are confirmed.
-5. **iOS shell** — the helper is a CLI today; a signed menu-bar/app wrapper is next.
+5. **Signed Mac build** — the menu-bar app is installed locally and downloadable as an unsigned ad-hoc beta; Developer ID signing/notarization is next.
 6. **Repo hosting** — public at <https://github.com/Asura2222/openbody> on `main`;
    AGPL-3.0, CI passing. No secrets or `.env.local` are tracked.

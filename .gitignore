@@ -6,6 +6,7 @@ node_modules/
 .data/
 .vercel/
 dist/
+macapp/build/
 .DS_Store
 *.log
 

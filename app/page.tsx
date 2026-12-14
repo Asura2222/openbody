@@ -167,6 +167,16 @@ export default async function LandingPage() {
                 Join the waitlist
               </a>
             </div>
+            <p className="mt-2 text-[10px] text-faint">
+              <a
+                href="/downloads/OpenBody-Helper-macOS.zip"
+                download
+                className="font-semibold text-rose-ink underline decoration-rose/40 underline-offset-2"
+              >
+                Download the Mac helper
+              </a>{" "}
+              · macOS 13+ · unsigned private beta
+            </p>
 
             <div className="mt-5 max-w-xl">
               <div className="mb-2 font-mono text-[9px] uppercase tracking-[0.13em] text-mauve">

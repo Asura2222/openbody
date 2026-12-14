@@ -98,8 +98,15 @@ export default async function OnboardingPage() {
 
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <CopyInstall />
+              <a
+                href="/downloads/OpenBody-Helper-macOS.zip"
+                download
+                className={buttonClass({ variant: "ghost", size: "md" })}
+              >
+                Download Mac app
+              </a>
               <span className="text-[10.5px] text-faint">
-                Repo checkout · macOS 13+ · the app wrapper is next
+                macOS 13+ · unsigned beta · reads your local health store
               </span>
             </div>
 

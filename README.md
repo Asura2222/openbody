@@ -22,6 +22,7 @@ pnpm dev                     # http://localhost:3000
 pnpm helper install          # requires OPENBODY_SYNC_TOKEN
 pnpm helper pair
 pnpm helper sync
+./macapp/build.sh            # build the menu-bar app + download zip
 ```
 
 The deployed beta lives at <https://openbody.vercel.app>. Sign-up is public and self-serve; each account gets its own Convex namespace and signed sync/MCP tokens.
