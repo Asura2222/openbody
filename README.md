@@ -1,4 +1,4 @@
-# Relay
+# Boop
 
 Connect your Whoop without a subscription, then give any AI a private, read-only MCP link.
 
@@ -12,4 +12,4 @@ Status: plan + scaffold. See `docs/PLAN.md`.
 
 ## Principle
 
-The Mac collects. The cloud relays. ChatGPT/Claude asks. Nothing writes back.
+The Mac collects. The cloud boops. ChatGPT/Claude asks. Nothing writes back.
