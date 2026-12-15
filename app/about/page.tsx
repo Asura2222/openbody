@@ -76,7 +76,7 @@ export default function AboutPage() {
               Your body. Your data. Built in the open.
             </h1>
             <p className="mt-5 max-w-[58ch] text-[13.5px] leading-relaxed text-mauve">
-              OpenBody is a private beta for people who wear a health tracker and
+              OpenBody is an open beta for people who wear a health tracker and
               want their own data back. It keeps the raw stream on your Mac,
               syncs daily summaries, and gives ChatGPT, Claude, or any MCP client
               a read-only link. No subscription, no ads, no resale.
@@ -207,9 +207,9 @@ export default function AboutPage() {
             </Card>
 
             <Card className="p-4">
-              <Badge tone="sage">Private beta</Badge>
+              <Badge tone="sage">Open beta</Badge>
               <p className="mt-2 text-[10.5px] leading-relaxed text-mauve">
-                OpenBody is in private beta. Accounts are self-serve, each
+                OpenBody is in open beta. Accounts are self-serve, each
                 account has its own data namespace, and the MCP endpoint is read-only and tokenized.
               </p>
             </Card>

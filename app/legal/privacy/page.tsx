@@ -55,11 +55,6 @@ export default function PrivacyPage() {
             <strong>Support messages:</strong> anything you send us when asking
             for help.
           </li>
-          <li>
-            <strong>Waitlist:</strong> if you join the first-1,000 list, we store
-            the email address you submit so we can send one beta invitation.
-            We do not add you to a newsletter or sell the address.
-          </li>
         </ul>
         <p>
           Raw heart-rate, motion, and other sensor samples are intended to stay
@@ -112,8 +107,7 @@ export default function PrivacyPage() {
           You can delete synced summaries from Settings. Deleting them removes
           the summaries from the live database; backups and logs may take a
           little longer to age out. Closing your account removes the account
-          record, subject to the same short backup window. Waitlist addresses
-          stay until the beta invitation is sent or you ask us to remove them.
+          record, subject to the same short backup window.
         </p>
       </section>
 
@@ -134,7 +128,7 @@ export default function PrivacyPage() {
           <li>Disconnect an AI client by removing its token or access.</li>
           <li>
             Ask us for a copy, correction, or deletion of account data by
-            replying to your beta invitation.
+            emailing win@talentos.so.
           </li>
         </ul>
         <p>
@@ -172,8 +166,11 @@ export default function PrivacyPage() {
       <section>
         <h2>12. Contact</h2>
         <p>
-          Privacy questions: reply to the email that invited you to the beta, or
-          use the contact shown in your invitation. See also our{" "}
+          Privacy questions: email{" "}
+          <a className="underline decoration-line-strong underline-offset-2" href="mailto:win@talentos.so">
+            win@talentos.so
+          </a>
+          . See also our{" "}
           <Link className="underline decoration-line-strong underline-offset-2" href="/legal/terms">
             Terms of use
           </Link>

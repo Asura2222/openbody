@@ -32,7 +32,7 @@ export function AppShell({
   const readingMode = pathname === "/digest";
   const { user } = useUser();
   const displayName =
-    user?.fullName ?? user?.firstName ?? (user ? "OpenBody member" : "Private beta");
+    user?.fullName ?? user?.firstName ?? (user ? "OpenBody member" : "Open beta");
   const initials =
     (user?.firstName?.[0] ?? user?.fullName?.[0] ?? "O").toUpperCase() +
     (user?.lastName?.[0] ?? "");

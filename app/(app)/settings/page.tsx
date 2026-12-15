@@ -230,7 +230,7 @@ export default async function SettingsPage() {
               />
               <Row
                 label="License"
-                sub="AGPL-3.0 · private beta"
+                sub="AGPL-3.0 · open beta"
                 action={
                   <a
                     href="https://www.gnu.org/licenses/agpl-3.0.html"

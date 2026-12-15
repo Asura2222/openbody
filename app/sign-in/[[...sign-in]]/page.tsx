@@ -28,7 +28,7 @@ export default function SignInPage() {
         />
       </div>
       <p className="max-w-sm text-center text-[9.5px] leading-relaxed text-faint">
-        Private beta. OpenBody is a wellness tool, not a medical device, and nothing
+        Open beta. OpenBody is a wellness tool, not a medical device, and nothing
         it shows you is medical advice. By signing in you agree to our{" "}
         <Link href="/legal/terms" className="underline underline-offset-2 hover:text-mauve">
           Terms

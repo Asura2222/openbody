@@ -6,7 +6,7 @@ import { LegalPage } from "@/components/legal-page";
 export const metadata: Metadata = {
   title: "Terms of use",
   description:
-    "OpenBody’s private beta terms: a wellness tool, not a medical device, with no medical advice and no subscription.",
+    "OpenBody’s beta terms: a wellness tool, not a medical device, with no medical advice and no subscription.",
   alternates: { canonical: "/legal/terms" },
 };
 
@@ -29,7 +29,7 @@ export default function TermsPage() {
         <h2>1. Agreement</h2>
         <p>
           These terms are between you and the person or team operating the OpenBody
-          private beta (“OpenBody”, “we”, “us”). By creating an account, checking
+          beta (“OpenBody”, “we”, “us”). By creating an account, checking
           the acceptance box, or using OpenBody, you agree to these terms and to our{" "}
           <Link className="underline decoration-line-strong underline-offset-2" href="/legal/privacy">
             Privacy Policy
@@ -110,9 +110,9 @@ export default function TermsPage() {
       </section>
 
       <section>
-        <h2>6. Private beta; changes and availability</h2>
+        <h2>6. Beta; changes and availability</h2>
         <p>
-          OpenBody is an early private beta. Features may change, break, or be
+          OpenBody is an early beta. Features may change, break, or be
           removed. We may suspend or end the beta, or your access, at any time.
           We do not promise any uptime, data retention period, or continued
           availability. Export anything you need to keep.
@@ -190,9 +190,11 @@ export default function TermsPage() {
       <section>
         <h2>13. Contact</h2>
         <p>
-          Questions about these terms: reply to the email that invited you to
-          the beta, or use the contact shown in your invitation. Do not send
-          urgent medical questions.
+          Questions about these terms: email{" "}
+          <a className="underline decoration-line-strong underline-offset-2" href="mailto:win@talentos.so">
+            win@talentos.so
+          </a>
+          . Do not send urgent medical questions.
         </p>
       </section>
     </LegalPage>

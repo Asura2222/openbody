@@ -31,7 +31,7 @@ export function LegalPage({
           <div className="mt-10 rounded-3xl border border-line bg-surface p-5 sm:p-7">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-rose-soft px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-rose-ink">
-              Private beta
+              Open beta
             </span>
             <span className="text-[10.5px] text-faint">Updated {updated}</span>
           </div>
@@ -69,7 +69,7 @@ export function LegalPage({
         </div>
 
         <p className="mt-5 px-2 text-[10px] leading-relaxed text-faint">
-          This is a plain-English private beta policy, not legal advice. Have a
+          This is a plain-English beta policy, not legal advice. Have a
           qualified lawyer review it before a public launch.
         </p>
         </main>

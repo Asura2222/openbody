@@ -9,8 +9,8 @@ subscription. No app to live in.
 
 ## Status
 
-Private beta. The public landing page is at `/`; the dashboard lives at `/app` and supports
-public self-serve accounts. The waitlist accepts the first 1,000 emails. Product spec: `docs/SPEC.md`.
+Open beta. The public landing page is at `/`; the dashboard lives at `/app` and supports
+public self-serve accounts. The beta is free for the first 1,000 accounts. Product spec: `docs/SPEC.md`.
 Engineering plan: `docs/PLAN.md`. Mockups: `mockups/index.html`.
 
 ## Run it
@@ -27,7 +27,7 @@ pnpm helper sync
 
 The deployed beta lives at <https://openbody.vercel.app>. Sign-up is public and self-serve; each account gets its own Convex namespace and signed sync/MCP tokens.
 The Convex deployment has usage limits so the free tier cannot silently turn into a bill.
-The waitlist is capped at 1,000 in `convex/waitlist.ts`.
+The legacy waitlist is capped at 1,000 in `convex/waitlist.ts`.
 
 ## Source
 

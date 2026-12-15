@@ -3,13 +3,9 @@ import Link from "next/link";
 
 import { Icon, type IconName } from "@/components/icons";
 import { Logo } from "@/components/logo";
-import { WaitlistForm } from "@/components/waitlist-form";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { waitlistStats } from "@/lib/waitlist";
-
-export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -88,9 +84,7 @@ const faq = [
   },
 ];
 
-export default async function LandingPage() {
-  const stats = await waitlistStats().catch(() => null);
-
+export default function LandingPage() {
   return (
     <div className="min-h-screen bg-cream">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-5 sm:px-6">
@@ -129,12 +123,8 @@ export default async function LandingPage() {
         <section className="mx-auto grid w-full max-w-6xl gap-8 px-4 pb-14 pt-8 sm:px-6 lg:grid-cols-[1.05fr_.95fr] lg:items-center lg:pb-20 lg:pt-14">
           <div>
             <div className="flex flex-wrap items-center gap-1.5">
-              <Badge tone="rose">Private beta</Badge>
-              <Badge>
-                {stats
-                  ? `${stats.count.toLocaleString()} / ${stats.cap.toLocaleString()} on the list`
-                  : "First 1,000"}
-              </Badge>
+              <Badge tone="rose">Open beta</Badge>
+              <Badge>Free for the first 1,000</Badge>
               <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-faint">
                 macOS · AGPL-3.0
               </span>
@@ -161,10 +151,10 @@ export default async function LandingPage() {
                 <Icon name="right" className="size-4" />
               </Link>
               <a
-                href="#join"
+                href="#how"
                 className={buttonClass({ variant: "ghost", size: "lg" })}
               >
-                Join the waitlist
+                See how it works
               </a>
             </div>
             <p className="mt-2 text-[10px] text-faint">
@@ -175,23 +165,25 @@ export default async function LandingPage() {
               >
                 Download the Mac helper
               </a>{" "}
-              · macOS 13+ · unsigned private beta
+              · macOS 13+ · unsigned beta
+            </p>
+            <p className="mt-4 max-w-[54ch] text-[11px] leading-relaxed text-mauve">
+              Free while in open beta. No card required. Sign up now — the
+              first 1,000 accounts get full access.
             </p>
 
-            <div className="mt-5 max-w-xl">
-              <div className="mb-2 font-mono text-[9px] uppercase tracking-[0.13em] text-mauve">
-                Or join the first 1,000 on the list · {stats ? `${stats.count.toLocaleString()} joined` : "1,000 seats"}
-              </div>
-              <WaitlistForm initialStats={stats} />
-            </div>
-
             <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[10.5px] text-mauve">
-              <a href="#how" className="inline-flex items-center gap-1 font-medium text-rose-ink">
-                See how it works <Icon name="right" className="size-3" />
-              </a>
               <Link href="/about" className="inline-flex items-center gap-1">
                 About the maker
               </Link>
+              <a
+                href="https://github.com/Asura2222/openbody"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1"
+              >
+                Source code
+              </a>
               <span className="inline-flex items-center gap-1 text-faint">
                 <Icon name="lock" className="size-3" />
                 Read-only
@@ -397,23 +389,32 @@ export default async function LandingPage() {
           <div className="mx-auto flex w-full max-w-6xl flex-col items-start justify-between gap-5 px-4 py-12 sm:px-6 lg:flex-row lg:items-center lg:py-14">
             <div>
               <div className="font-mono text-[9px] uppercase tracking-[0.15em] text-rose-ink">
-                First 1,000
+                Open beta · first 1,000 free
               </div>
               <h2 className="mt-2 font-display text-[clamp(30px,4vw,42px)] leading-none tracking-[-0.04em]">
-                Your body. Your data. Your invite.
+                Your body. Your data. Your account.
               </h2>
               <p className="mt-2 max-w-[50ch] text-[11.5px] leading-relaxed text-mauve">
-                Join the list for the private beta. We will open the Helper and
-                the hosted app in small batches.
+                Create an account, download the Mac helper, and connect your AI.
+                Free for the first 1,000 accounts. No card required.
               </p>
             </div>
-            <a
-              href="#join"
-              className={buttonClass({ variant: "primary", size: "lg" })}
-            >
-              Join the first 1,000
-              <Icon name="right" className="size-4" />
-            </a>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href="/sign-up"
+                className={buttonClass({ variant: "primary", size: "lg" })}
+              >
+                Create your account
+                <Icon name="right" className="size-4" />
+              </Link>
+              <a
+                href="/downloads/OpenBody-Helper-macOS.zip"
+                download
+                className={buttonClass({ variant: "ghost", size: "lg" })}
+              >
+                Download Mac app
+              </a>
+            </div>
           </div>
         </section>
       </main>

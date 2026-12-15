@@ -1,6 +1,6 @@
 # OpenBody build status
 
-Date: 2026-12-14 · Private beta: **working end to end and deployed**
+Date: 2026-12-14 · Open beta: **working end to end and deployed**
 
 ## Deployed
 
@@ -8,8 +8,9 @@ Date: 2026-12-14 · Private beta: **working end to end and deployed**
 - **MCP:** https://openbody.vercel.app/api/mcp
 - **Vercel project:** `asuras-projects-a56a3b40/openbody` (personal scope, separate from TalentOS)
 - **Convex project:** `openbody` · dev deployment `canny-hound-849`
-- **Clerk app:** `OpenBody` (development instance, issuer
-  `https://relaxing-dragon-8336.clerk.accounts.dev`)
+- **Clerk app:** `OpenBody` (development instance in use; production instance
+  `ins_3NUu4p5qzxoA1tfCyRj4zW1CFGF` created for `openbody.jameswin.capital`,
+  waiting on DNS)
 - **Data path:** Mac helper → `POST /api/ingest` on Vercel → Convex → dashboard, digest, and MCP.
 - **Privacy:** the dashboard is behind Clerk and each account has its own Convex namespace;
   `/api/mcp` and `/api/ingest` use per-account signed tokens so ChatGPT/Claude and the Helper
@@ -19,8 +20,7 @@ Date: 2026-12-14 · Private beta: **working end to end and deployed**
 
 - **Clerk sign-up is public and self-serve.** Disposable email domains are blocked and
   allowed origins are restricted. The Clerk development instance caps accounts at 100;
-  move to a production Clerk instance for more. The waitlist is separately hard-capped at
-  1,000.
+  a production instance is created and will take over once its custom-domain DNS is live.
 - **Convex usage limits** pause the deployment before the free tier can be exceeded:
   400k function calls/month, 25k/day, 1 GB database I/O, 1 GB data egress, and
   1 GB-hour query/mutation compute.
@@ -28,8 +28,8 @@ Date: 2026-12-14 · Private beta: **working end to end and deployed**
   400 rows per array, and the mutation rejects syncs less than 30 seconds apart.
 - **MCP:** bearer auth, 120 requests/minute per IP + token suffix, `POST` only,
   `no-store` responses.
-- **Waitlist:** hard cap of 1,000 rows, duplicate-safe, honeypot field, and a
-  5 requests/hour/IP limit in `/api/waitlist`.
+- **Legacy waitlist API:** hard cap of 1,000 rows, duplicate-safe, honeypot field, and a
+  5 requests/hour/IP limit in `/api/waitlist`; the landing page no longer uses it.
 - **Dashboard APIs:** `/api/status`, `/api/export`, and `/api/delete` require a signed-in
   Clerk user and act only on that user's namespace. Delete also requires a same-origin request.
 - **Per-user tokens:** sync and MCP tokens are HMAC-signed per Clerk user id; the legacy
@@ -82,8 +82,8 @@ UI does not invent them.
 
 | Surface | State |
 | --- | --- |
-| Landing | `/` public: friendly hero, private-path explainer, creator links, first-1,000 waitlist |
-| Waitlist | Convex-capped at 1,000, duplicate-safe, honeypot + 5/hour/IP rate limit; public count shown on landing |
+| Landing | `/` public: friendly hero, private-path explainer, creator links, open sign-up CTA |
+| Waitlist (legacy) | Convex-capped at 1,000, duplicate-safe, honeypot + 5/hour/IP rate limit; not shown on landing |
 | Onboarding | Helper flow, copy command, live sync status; no fake download |
 | Today | `/app`: data-backed readiness, adaptive vitals, 14-day chart with real gaps, all-metrics drawer |
 | Daily Digest | `/digest`: newsletter-style summary, recommendations, food ideas, precautions, evidence |
@@ -131,8 +131,9 @@ Mobile checked at **390 px** with CDP device emulation and desktop at **1280 px*
 
 1. **BLE collector** — the Helper reads the local health store today; direct BLE pairing is next
    so new users without an existing store can collect live.
-2. **Clerk production instance** — the deployed app uses Clerk development keys. A production
-   instance needs a real domain and DNS; `openbody.vercel.app` is the beta URL.
+2. **Clerk production instance** — the deployed app still uses development keys. The production
+   instance exists for `openbody.jameswin.capital`; add the Clerk/Vercel DNS records, move the
+   app to that domain, and switch the Vercel env keys to finish the cutover.
 3. **Legal review** — the terms/privacy pages are plain-English beta documents, not lawyer-reviewed.
 4. **Legacy cleanup** — old `boop`/`oop` Vercel aliases, Convex projects and Clerk apps can be
    removed once the new OpenBody links are confirmed.

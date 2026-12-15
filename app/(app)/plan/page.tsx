@@ -27,14 +27,14 @@ export default async function PlanPage() {
       <SectionHeading
         eyebrow="Plan"
         title="No subscription to your own data."
-        description="OpenBody is open source and free in this private beta. Self-host it, or use this hosted beta while we build."
+        description="OpenBody is open source and free in this open beta. Self-host it, or use this hosted beta while we build."
       />
 
       <div className="grid gap-3 lg:grid-cols-2">
         <Card className="flex min-h-[420px] flex-col gap-3 border-rose/30 bg-[linear-gradient(180deg,var(--color-surface),var(--color-rose-soft))] p-5">
           <div className="flex items-center justify-between">
             <Badge tone="sage">Current</Badge>
-            <Badge tone="dark">Private beta</Badge>
+            <Badge tone="dark">Open beta</Badge>
           </div>
           <div className="font-display text-[26px] tracking-[-0.03em]">
             OpenBody Beta

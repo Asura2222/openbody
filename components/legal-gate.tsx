@@ -126,7 +126,7 @@ export function LegalSignUp() {
             Before you create your account
           </h1>
           <p className="mt-1.5 text-[11px] leading-relaxed text-mauve">
-            Private beta. Two boxes, then the sign-up form.
+            Open beta. Two boxes, then the sign-up form.
           </p>
         </div>
       </div>
