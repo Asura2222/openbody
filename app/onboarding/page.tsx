@@ -18,7 +18,7 @@ export const metadata = {
 
 const steps = [
   { label: "Create your OpenBody", sub: "Account ready", state: "done" as const },
-  { label: "Install the OpenBody Helper", sub: "From the repo", state: "active" as const },
+  { label: "Install the OpenBody Helper", sub: "Mac app + token", state: "active" as const },
   { label: "Connect your AI", sub: "MCP link", state: "todo" as const },
 ];
 
@@ -109,6 +109,11 @@ export default async function OnboardingPage() {
                 macOS 13+ · unsigned beta · reads your local health store
               </span>
             </div>
+            <p className="mt-2 max-w-[58ch] text-[10px] leading-relaxed text-faint">
+              macOS blocks unsigned apps on first launch. Right-click OpenBody
+              Helper → Open, or allow it in System Settings → Privacy &amp;
+              Security → Open Anyway.
+            </p>
 
             <div className="mt-3">
               <CodeBlock

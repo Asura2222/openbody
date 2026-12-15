@@ -9,8 +9,16 @@ store and syncs daily summaries to OpenBody every 15 minutes.
 - Token: paste the Helper sync token from <https://openbody.vercel.app/connect>
   using the menu item **Configure Sync Token…**
 
-The app is an unsigned private-beta build (ad-hoc signed). macOS may ask you to
-right-click → Open the first time. It is arm64-only and requires macOS 13+.
+The app is an unsigned beta build (ad-hoc signed). macOS Gatekeeper blocks it on
+first launch. Right-click **OpenBody Helper** → **Open**, or go to **System
+Settings → Privacy & Security → Open Anyway**. If you are comfortable in
+Terminal, remove the download quarantine:
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/OpenBody Helper.app"
+```
+
+It is arm64-only and requires macOS 13+.
 
 ## Build
 

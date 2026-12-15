@@ -167,6 +167,10 @@ export default function LandingPage() {
               </a>{" "}
               · macOS 13+ · unsigned beta
             </p>
+            <p className="mt-1.5 max-w-[54ch] text-[10px] leading-relaxed text-faint">
+              First launch: right-click OpenBody Helper → Open, or allow it in
+              System Settings → Privacy &amp; Security → Open Anyway.
+            </p>
             <p className="mt-4 max-w-[54ch] text-[11px] leading-relaxed text-mauve">
               Free while in open beta. No card required. Sign up now — the
               first 1,000 accounts get full access.
